@@ -79,6 +79,17 @@ public class RoletaClientTest implements FabricClientGameTest {
 			});
 			c.waitTicks(60);
 			antes = s.computeOnServer(x -> foto(x, centro));
+
+			// Mundo novo ainda tem água e lava escorrendo em cavernas: espera parar sozinho (200 ticks sem mudança).
+			for (int i = 0; i < 15; i++) {
+				c.waitTicks(200);
+				Map<BlockPos, BlockState> agora = s.computeOnServer(x -> foto(x, centro));
+				int mudou = diferencas(agora, antes);
+				antes.putAll(agora);
+				passo("sem roleta, mudaram sozinhos: " + mudou);
+				if (mudou == 0) break;
+			}
+
 			passo("centro " + centro + " blocos " + antes.values().stream().filter(b -> !b.isAir()).count());
 			c.runOnClient(cliente -> cliente.player.setXRot(35));
 
