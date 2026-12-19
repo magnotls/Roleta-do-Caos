@@ -59,10 +59,11 @@ public class RoletaClientTest implements FabricClientGameTest {
 				.adjustSettings(a -> a.setSeed("nasuke")).create()) {
 			TestServerContext s = mundo.getServer();
 			salvo = mundo.getWorldSave();
-			for (String r : new String[] {"random_tick_speed 0", "spawn_mobs false", "advance_time false", "advance_weather false"}) s.runCommand("gamerule " + r);
+			for (String r : new String[] {"random_tick_speed 0", "spawn_mobs false", "advance_time false", "advance_weather false", "mob_griefing false"}) s.runCommand("gamerule " + r);
 			s.runCommand("gamemode survival @a");
 			s.runCommand("time set day");
 			s.runCommand("weather clear");
+			s.runCommand("kill @e[type=!player]");
 			mundo.getConnection().waitForChunksRender();
 
 			centro = s.computeOnServer(x -> {
