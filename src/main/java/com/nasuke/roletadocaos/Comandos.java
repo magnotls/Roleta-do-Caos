@@ -1,5 +1,7 @@
 package com.nasuke.roletadocaos;
 
+import com.mojang.brigadier.arguments.IntegerArgumentType;
+
 import net.minecraft.commands.CommandSourceStack;
 import net.minecraft.commands.Commands;
 import net.minecraft.network.chat.Component;
@@ -29,7 +31,15 @@ public final class Comandos {
 									? "Roleta parada. §7/ Wheel stopped."
 									: "Nenhuma roleta ligada. §7/ No wheel is running.")), false);
 							return havia ? 1 : 0;
-						}))));
+						}))
+						.then(Commands.literal("tamanho").then(Commands.argument("blocos", IntegerArgumentType.integer(4, 48)).executes(c -> {
+							int blocos = IntegerArgumentType.getInteger(c, "blocos");
+							Config.get().buraco_tamanho = blocos;
+							Config.salvar();
+							c.getSource().sendSuccess(() -> Component.literal("§6[Roleta do Caos]§r Buraco de " + blocos + "x" + blocos
+									+ " no próximo giro. §7/ Hole size set."), false);
+							return 1;
+						})))));
 	}
 
 	/** O dono do mundo sempre pode, mesmo sem cheats; em servidores, só operadores. */

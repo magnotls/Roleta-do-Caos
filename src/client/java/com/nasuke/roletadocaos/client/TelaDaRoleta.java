@@ -216,7 +216,7 @@ final class TelaDaRoleta {
 		g.pose().translate(Mth.sin(t * 5.1f) * tremor, 20 + Mth.cos(t * 6.3f) * tremor);
 		g.pose().scale(urgente ? 1.18f - 0.18f * Desenho.suave(batida * 3) : 1);
 		bloco(g, cor, restam / Math.max(1, e.total()));
-		Desenho.contornado(g, Integer.toString(segundos), 1, -9, 2.4f, urgente ? 0xFFFF5050 : 0xFFFFFFFF, 36);
+		Desenho.contornado(g, Integer.toString(segundos), 1, -9, 2.4f, 0xFFFFFFFF, 36);
 		g.pose().popMatrix();
 
 		nome(g, cor, 46, 1.7f);

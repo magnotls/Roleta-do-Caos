@@ -62,6 +62,11 @@ public class Config {
 			return;
 		}
 
+		salvar();
+	}
+
+	public static void salvar() {
+		Path arquivo = FabricLoader.getInstance().getConfigDir().resolve("roletadocaos.json");
 		atual.limitar();
 
 		try {

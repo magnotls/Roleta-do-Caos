@@ -156,7 +156,8 @@ public class RoletaClientTest implements FabricClientGameTest {
 			relatorio("16x16");
 
 			// 4. Quatro chunks, para medir o peso
-			Config.get().buraco_tamanho = 32;
+			s.runCommand("roleta tamanho 32");
+			exigir(Config.get().buraco_tamanho == 32, "o comando de tamanho não funcionou");
 			voltarAoCentro(s, centro);
 			s.runCommand("roleta cores");
 			s.runOnServer(x -> Gerenciador.forcarProximo(Cor.VERMELHO.ordinal()));
