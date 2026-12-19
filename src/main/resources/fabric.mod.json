@@ -1,0 +1,20 @@
+{
+	"schemaVersion": 1,
+	"id": "roletadocaos",
+	"version": "${version}",
+	"name": "Roleta do Caos",
+	"description": "Gire a roleta, cumpra o desafio ou morra tentando. / Spin the wheel, beat the challenge or die trying.",
+	"authors": ["Nasuke"],
+	"license": "All Rights Reserved",
+	"environment": "*",
+	"entrypoints": {
+		"main": ["com.nasuke.roletadocaos.RoletaDoCaos"],
+		"client": ["com.nasuke.roletadocaos.client.RoletaDoCaosClient"]
+	},
+	"depends": {
+		"fabricloader": ">=0.20.1",
+		"minecraft": "~26.3",
+		"java": ">=25",
+		"fabric-api": "*"
+	}
+}
