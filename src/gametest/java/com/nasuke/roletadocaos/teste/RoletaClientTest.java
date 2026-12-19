@@ -53,7 +53,7 @@ public class RoletaClientTest implements FabricClientGameTest {
 			exigir(servidor.computeOnServer(s -> Gerenciador.situacao(jogador(s)) == Situacao.JOGANDO), "venceu sem pisar na cor");
 			servidor.runOnServer(s -> {
 				BlockPos pos = jogador(s).blockPosition().below();
-				jogador(s).level().setBlockAndUpdate(pos, Blocks.RED_CONCRETE.defaultBlockState());
+				jogador(s).level().setBlockAndUpdate(pos, Blocks.REDSTONE_BLOCK.defaultBlockState());
 			});
 			servidor.waitFor(s -> Gerenciador.situacao(jogador(s)) == Situacao.VENCEU, 40);
 			c.waitTicks(14);
