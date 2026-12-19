@@ -1,10 +1,14 @@
 name: compilar
 on: [push, workflow_dispatch]
 
+concurrency:
+  group: compilar
+  cancel-in-progress: true
+
 jobs:
   compilar:
     runs-on: ubuntu-24.04
-    timeout-minutes: 40
+    timeout-minutes: 20
     steps:
       - uses: actions/checkout@v6
       - uses: actions/setup-java@v5
@@ -22,7 +26,10 @@ jobs:
       - name: Testar as regras
         run: ./gradlew runGameTest --stacktrace
       - name: Testar jogando (com prints)
-        run: xvfb-run -a -s "-screen 0 1920x1200x24" ./gradlew runClientGameTest --stacktrace
+        timeout-minutes: 12
+        run: |
+          (sleep 420; for p in $(pgrep -f fabric.client.gametest); do jstack $p | grep -A 25 -E '"(Render thread|Server thread|main|Test thread)' ; done) &
+          timeout -k 10 600 xvfb-run -a -s "-screen 0 1920x1200x24" ./gradlew runClientGameTest --stacktrace
       - uses: actions/upload-artifact@v7
         if: always()
         with:

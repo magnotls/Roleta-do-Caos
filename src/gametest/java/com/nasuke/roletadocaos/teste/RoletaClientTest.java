@@ -22,15 +22,20 @@ public class RoletaClientTest implements FabricClientGameTest {
 	@Override
 	public void runTest(ClientGameTestContext c) {
 		c.getInput().resizeWindow(1280, 720);
-		c.runOnClient(cliente -> cliente.options.guiScale().set(3));
+		c.runOnClient(cliente -> {
+			cliente.options.guiScale().set(3);
+			cliente.options.renderDistance().set(4);
+		});
 		Config.get().cores_desafio_segundos = 12;
 
 		try (TestSingleplayerContext mundo = c.worldBuilder().create()) {
 			var servidor = mundo.getServer();
+			passo("mundo criado");
 			servidor.runCommand("gamemode survival @a");
 			servidor.runCommand("time set day");
 			mundo.getConnection().waitForChunksRender();
 
+			passo("mundo desenhado");
 			c.setScreen(MenuScreen::new);
 			c.waitTicks(5);
 			c.takeScreenshot("menu");
@@ -104,8 +109,13 @@ public class RoletaClientTest implements FabricClientGameTest {
 		exigir(Gerenciador.fase() == Fase.PARADA, "a roleta sobreviveu ao fechamento do mundo");
 	}
 
+	private static void passo(String texto) {
+		System.out.println("PASSO|" + texto);
+	}
+
 	private static void fase(net.fabricmc.fabric.api.client.gametest.v1.context.TestServerContext servidor, Fase fase) {
 		servidor.waitFor(s -> Gerenciador.fase() == fase, 600);
+		passo("fase " + fase);
 	}
 
 	private static ServerPlayer jogador(net.minecraft.server.MinecraftServer s) {
