@@ -1,6 +1,9 @@
 name: compilar
 on: [push, workflow_dispatch]
 
+permissions:
+  contents: write
+
 concurrency:
   group: compilar
   cancel-in-progress: true
@@ -25,16 +28,25 @@ jobs:
           path: build/libs/
       - name: Testar as regras
         run: ./gradlew runGameTest --stacktrace
-      - name: Testar jogando (com prints)
-        timeout-minutes: 12
+      - name: Driver de vídeo por software
         run: |
-          (sleep 420; for p in $(pgrep -f fabric.client.gametest); do jstack $p | grep -A 25 -E '"(Render thread|Server thread|main|Test thread)' ; done) &
-          timeout -k 10 600 xvfb-run -a -s "-screen 0 1920x1200x24" ./gradlew runClientGameTest --stacktrace
-      - uses: actions/upload-artifact@v7
-        if: always()
-        with:
-          name: prints
-          path: |
-            build/run/clientGameTest/screenshots/
-            build/run/clientGameTest/logs/latest.log
-          if-no-files-found: warn
+          sudo apt-get update -q
+          sudo apt-get install -yq xvfb libgl1-mesa-dri libglx-mesa0 libegl-mesa0 libgl1 mesa-vulkan-drivers
+      - name: Testar jogando (com prints)
+        timeout-minutes: 14
+        run: timeout -k 10 780 ./gradlew runClientGameTest --stacktrace
+      # Guarda o .jar e os prints do último teste na ramificação "resultados".
+      - name: Publicar resultados
+        if: always() && github.ref == 'refs/heads/main'
+        run: |
+          mkdir -p /tmp/r/prints
+          cp build/libs/*.jar /tmp/r/ || true
+          cp build/run/clientGameTest/screenshots/*.png /tmp/r/prints/ || true
+          cp build/run/clientGameTest/logs/latest.log /tmp/r/ || true
+          cd /tmp/r
+          git init -q -b resultados
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add -A
+          git commit -qm "Resultados de $GITHUB_SHA"
+          git push -qf "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}.git" resultados
