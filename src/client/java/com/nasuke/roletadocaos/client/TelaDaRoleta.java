@@ -110,6 +110,11 @@ final class TelaDaRoleta {
 		}
 	}
 
+	/** Aumenta painéis e textos quando a tela é grande para a escala da interface, como na vertical. */
+	private static float ui(GuiGraphicsExtractor g) {
+		return Mth.clamp((int) (Math.min(g.guiWidth() / 200f, g.guiHeight() / 240f) * 2) / 2f, 1, 4);
+	}
+
 	private static float lado(GuiGraphicsExtractor g) {
 		return Math.min(g.guiWidth() * 0.94f, g.guiHeight() * 0.70f) * (float) Config.get().tamanho_roleta;
 	}
@@ -136,7 +141,7 @@ final class TelaDaRoleta {
 
 		if (revelada) {
 			Desenho.quadro(g, SOMBRA, lado, anguloDaFatia, Desenho.alfa(0xFFFFFF, Math.min(1, t / 5f)));
-			Desenho.quadro(g, FATIA, lado, anguloDaFatia, Desenho.alfa(0xFFFFFF, Math.max(0.10f + 0.35f * pulso, 1 - t / 6f)));
+			Desenho.quadro(g, FATIA, lado, anguloDaFatia, Desenho.alfa(0xFFFFFF, Math.max(0.22f * pulso, 1 - t / 6f)));
 		} else {
 			Desenho.quadro(g, FATIA, lado, anguloDaFatia, Desenho.alfa(0xFFFFFF, 0.42f));
 		}
@@ -157,20 +162,26 @@ final class TelaDaRoleta {
 
 	private static void titulo(GuiGraphicsExtractor g, String pt, String en, float a) {
 		float x = g.guiWidth() / 2f;
-		float topo = g.guiHeight() * 0.50f - lado(g) / 2 - 27;
-		Desenho.texto(g, pt, x, Math.max(4, topo), 1.6f, Desenho.alfa(0xFFCC33, a), g.guiWidth() - 12);
-		Desenho.texto(g, en, x, Math.max(4, topo) + 15, 1, Desenho.alfa(0xD8D0E6, a), g.guiWidth() - 12);
+		float u = ui(g);
+		float topo = Math.max(4, g.guiHeight() * 0.50f - lado(g) / 2 - 27 * u);
+		Desenho.texto(g, pt, x, topo, 1.6f * u, Desenho.alfa(0xFFCC33, a), g.guiWidth() - 12);
+		Desenho.texto(g, en, x, topo + 15 * u, u, Desenho.alfa(0xD8D0E6, a), g.guiWidth() - 12);
 	}
 
 	private static int claro(Cor cor) {
-		return cor == Cor.PRETO ? 0xFFB9B9C4 : Desenho.misturar(cor.rgb, 0xFFFFFF, 0.35f);
+		return cor == Cor.PRETO ? 0xFFB9B9C4 : Desenho.misturar(cor.rgb, 0xFFFFFF, switch (cor) {
+			case AZUL, ROXO, MARROM -> 0.40f;
+			case CINZA -> 0.25f;
+			default -> 0.10f;
+		});
 	}
 
 	private static void nomeRevelado(GuiGraphicsExtractor g, Cor cor, float t) {
-		int l = Math.min(g.guiWidth() - 12, 190);
+		float u = ui(g);
+		int l = Math.min((int) (g.guiWidth() / u) - 12, 190);
 		g.pose().pushMatrix();
 		g.pose().translate(g.guiWidth() / 2f, g.guiHeight() * 0.50f + lado(g) * 0.22f);
-		g.pose().scale(Math.max(0.01f, Desenho.pop(t / 8f)));
+		g.pose().scale(u * Math.max(0.01f, Desenho.pop(t / 8f)));
 		Desenho.painel(g, -l / 2, -25, l, 50, claro(cor));
 		Desenho.texto(g, cor.pt, 0, -18, 3, claro(cor), l - 14);
 		Desenho.texto(g, cor.en, 0, 9, 1.3f, 0xFFFFFFFF, l - 14);
@@ -183,13 +194,15 @@ final class TelaDaRoleta {
 		int segundos = Mth.ceil(restam / 20f);
 		boolean urgente = segundos <= 5;
 		float batimento = urgente ? 1 - (restam / 20f - (segundos - 1)) : 1; // 0 no início de cada segundo
-		int l = Math.min(g.guiWidth() - 8, 176);
+		float u = ui(g);
+		int l = Math.min((int) (g.guiWidth() / u) - 8, 176);
 		int corTempo = urgente ? 0xFFFF4040 : segundos <= 10 ? Desenho.OURO : 0xFFFFFFFF;
 
 		if (urgente) bordaVermelha(g, 0.15f + 0.35f * (1 - batimento));
 
 		g.pose().pushMatrix();
-		g.pose().translate(g.guiWidth() / 2f, 5 - 70 * (1 - Desenho.pop((t - 3) / 9f)));
+		g.pose().translate(g.guiWidth() / 2f, u * (5 - 70 * (1 - Desenho.pop((t - 3) / 9f))));
+		g.pose().scale(u);
 		Desenho.painel(g, -l / 2, 0, l, 56, urgente ? 0xFFFF4040 : claro(cor));
 
 		// Amostra da cor
@@ -227,8 +240,9 @@ final class TelaDaRoleta {
 		float tremor = Math.max(0, 1 - t / 16f) * 4;
 		g.pose().pushMatrix();
 		g.pose().translate(g.guiWidth() / 2f + Mth.sin(t * 4.1f) * tremor, g.guiHeight() * 0.36f + Mth.cos(t * 5.3f) * tremor);
-		g.pose().scale(3 - 2 * Desenho.suave(t / 5f));
-		int max = g.guiWidth() - 16;
+		float u = ui(g);
+		g.pose().scale(u * (3 - 2 * Desenho.suave(t / 5f)));
+		float max = g.guiWidth() / u - 16;
 		Desenho.texto(g, "TEMPO ESGOTADO!", 0, -16, 3, 0xFFFF4040, max);
 		Desenho.texto(g, "TIME'S UP!", 0, 14, 1.6f, 0xFFFFFFFF, max);
 		g.pose().popMatrix();
@@ -241,8 +255,9 @@ final class TelaDaRoleta {
 		confete(g, t, a, semente);
 		g.pose().pushMatrix();
 		g.pose().translate(g.guiWidth() / 2f, g.guiHeight() * 0.30f);
-		g.pose().scale(Math.max(0.01f, Desenho.pop((t + 1) / 9f)));
-		int max = g.guiWidth() - 16;
+		float u = ui(g);
+		g.pose().scale(u * Math.max(0.01f, Desenho.pop((t + 1) / 9f)));
+		float max = g.guiWidth() / u - 16;
 		Desenho.texto(g, "CONSEGUIU!", 0, -16, 3.4f, Desenho.alfa(0x5BE04A, a), max);
 		Desenho.texto(g, "YOU MADE IT!", 0, 16, 1.6f, Desenho.alfa(0xFFFFFF, a), max);
 		g.pose().popMatrix();

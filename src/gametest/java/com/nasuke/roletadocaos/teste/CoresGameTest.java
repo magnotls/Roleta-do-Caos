@@ -23,7 +23,7 @@ public class CoresGameTest {
 				Map.entry(Blocks.SAND, Cor.AMARELO), Map.entry(Blocks.OAK_PLANKS, Cor.MARROM), Map.entry(Blocks.OBSIDIAN, Cor.PRETO),
 				Map.entry(Blocks.SNOW_BLOCK, Cor.BRANCO), Map.entry(Blocks.TNT, Cor.VERMELHO), Map.entry(Blocks.PUMPKIN, Cor.LARANJA),
 				Map.entry(Blocks.DIAMOND_BLOCK, Cor.CIANO), Map.entry(Blocks.LAPIS_BLOCK, Cor.AZUL), Map.entry(Blocks.AMETHYST_BLOCK, Cor.ROXO),
-				Map.entry(Blocks.CHERRY_LEAVES, Cor.ROSA));
+				Map.entry(Blocks.CHERRY_LEAVES, Cor.ROSA), Map.entry(Blocks.TUFF, Cor.CINZA), Map.entry(Blocks.CALCITE, Cor.BRANCO));
 
 		esperado.forEach((bloco, cor) -> h.assertTrue(
 				ClassificadorDeCores.doBloco(bloco.defaultBlockState(), h.getLevel(), BlockPos.ZERO).contains(cor), bloco + " deveria ser " + cor));

@@ -3,11 +3,16 @@ package com.nasuke.roletadocaos.cor;
 import java.util.EnumSet;
 import java.util.HashMap;
 import java.util.Map;
+import java.util.Optional;
 import java.util.Set;
+import java.util.concurrent.ConcurrentHashMap;
 
 import net.minecraft.core.BlockPos;
+import net.minecraft.core.registries.BuiltInRegistries;
+import net.minecraft.resources.Identifier;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.level.BlockGetter;
+import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.material.MapColor;
@@ -23,6 +28,24 @@ import com.nasuke.roletadocaos.Config;
  */
 public final class ClassificadorDeCores {
 	private static final Map<MapColor, Set<Cor>> TABELA = new HashMap<>();
+
+	/** Blocos em que a cor do mapa não bate com o que se vê. Chave: pedaço do id do bloco. */
+	private static final Map<String, Set<Cor>> EXCECOES = Map.ofEntries(
+			Map.entry("tuff", Set.of(Cor.CINZA)),
+			Map.entry("basalt", Set.of(Cor.CINZA)),
+			Map.entry("anvil", Set.of(Cor.CINZA)),
+			Map.entry("grindstone", Set.of(Cor.CINZA)),
+			Map.entry("lodestone", Set.of(Cor.CINZA)),
+			Map.entry("heavy_core", Set.of(Cor.CINZA)),
+			Map.entry("calcite", Set.of(Cor.BRANCO)),
+			Map.entry("bone_block", Set.of(Cor.BRANCO)),
+			Map.entry("shroomlight", Set.of(Cor.LARANJA)),
+			Map.entry("magma_block", Set.of(Cor.LARANJA, Cor.VERMELHO)),
+			Map.entry("ancient_debris", Set.of(Cor.MARROM)),
+			Map.entry("crying_obsidian", Set.of(Cor.ROXO, Cor.PRETO)),
+			Map.entry("ender_chest", Set.of(Cor.PRETO)),
+			Map.entry("warped_hyphae", Set.of(Cor.CIANO)));
+	private static final Map<Block, Optional<Set<Cor>>> CACHE = new ConcurrentHashMap<>();
 
 	private ClassificadorDeCores() {
 	}
@@ -64,7 +87,14 @@ public final class ClassificadorDeCores {
 	/** Cores de um bloco; vazio para blocos sem cor própria, como vidro comum e ar. */
 	public static Set<Cor> doBloco(BlockState estado, BlockGetter mundo, BlockPos pos) {
 		if (estado.isAir()) return Set.of();
-		return TABELA.getOrDefault(estado.getMapColor(mundo, pos), Set.of());
+		Optional<Set<Cor>> excecao = CACHE.computeIfAbsent(estado.getBlock(), ClassificadorDeCores::excecao);
+		return excecao.isPresent() ? excecao.get() : TABELA.getOrDefault(estado.getMapColor(mundo, pos), Set.of());
+	}
+
+	private static Optional<Set<Cor>> excecao(Block bloco) {
+		Identifier id = BuiltInRegistries.BLOCK.getKey(bloco);
+		if (!id.getNamespace().equals("minecraft")) return Optional.empty();
+		return EXCECOES.entrySet().stream().filter(e -> id.getPath().contains(e.getKey())).map(Map.Entry::getValue).findFirst();
 	}
 
 	/** Cores em que o jogador está pisando agora. */

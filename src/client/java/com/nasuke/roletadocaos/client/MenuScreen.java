@@ -28,7 +28,7 @@ public class MenuScreen extends Screen {
 		addRenderableWidget(new Cartao(x, y, l, a, "CORES", "COLORS", "Ache a cor e pise nela", null, "roleta cores"));
 		addRenderableWidget(new Cartao(x + l + 8, y, l, a, "MORTE", "DEATH", "Fuja da cor sorteada", Items.WITHER_SKELETON_SKULL, null));
 		addRenderableWidget(new Cartao(x, y + a + 8, l, a, "BLOCOS", "BLOCKS", "Ache o bloco e pise nele", Items.GRASS_BLOCK, null));
-		addRenderableWidget(new Cartao(x + l + 8, y + a + 8, l, a, "CRAFTING", "CRAFTING", "Fabrique o item a tempo", Items.CRAFTING_TABLE, null));
+		addRenderableWidget(new Cartao(x + l + 8, y + a + 8, l, a, "FABRICAR", "CRAFTING", "Fabrique o item a tempo", Items.CRAFTING_TABLE, null));
 		addRenderableWidget(new Cartao(width / 2 - 70, y + 2 * a + 18, 140, 22, "PARAR / STOP", null, null, null, "roleta stop"));
 	}
 
@@ -103,7 +103,7 @@ public class MenuScreen extends Screen {
 				float meio = x + 50 + (width - 56) / 2f;
 				int espaco = width - 58;
 				Desenho.texto(g, pt, meio, y + 9, 1.5f, active ? 0xFFFFFFFF : 0xFF8D8699, espaco);
-				if (!en.equals(pt)) Desenho.texto(g, en, meio, y + 24, 1, active ? Desenho.OURO : 0xFF6F687C, espaco);
+				Desenho.texto(g, en, meio, y + 24, 1, active ? Desenho.OURO : 0xFF6F687C, espaco);
 				Desenho.texto(g, active ? descricao : "Em breve / Coming soon", meio, y + 39, 0.8f, active ? 0xFFB7AECB : 0xFF6F687C, espaco);
 			}
 
