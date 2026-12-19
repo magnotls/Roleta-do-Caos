@@ -39,7 +39,6 @@ final class EstadoCliente {
 
 		if (antes == null || antes.situacao() != novo.situacao() || antes.rodada() != novo.rodada()) {
 			desdeSituacao = 0;
-			if (novo.situacao() == Situacao.VENCEU) Sons.VITORIA.tocar();
 		}
 
 		atual = novo;
@@ -55,9 +54,14 @@ final class EstadoCliente {
 				Sons.GIRAR.tocar();
 			}
 			case REVELACAO -> Sons.REVELAR.tocar();
-			case CASTIGO -> {
-				if (novo.situacao() == Situacao.JOGANDO) Sons.DERROTA.tocar();
+			case ONDA -> {
+				Sons.ONDA.tocar();
+				if (novo.situacao() == Situacao.PERDEU) Sons.DERROTA.tocar();
 			}
+			case ABERTO -> {
+				if (novo.situacao() == Situacao.VENCEU) Sons.VITORIA.tocar();
+			}
+			case VOLTA -> Sons.VOLTAR.tocar();
 			default -> { }
 		}
 	}

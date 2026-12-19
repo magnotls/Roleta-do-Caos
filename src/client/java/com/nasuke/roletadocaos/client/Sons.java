@@ -10,7 +10,7 @@ import com.nasuke.roletadocaos.RoletaDoCaos;
 /** Sons do mod. Os de interface e os de efeito têm volumes separados na configuração. */
 public enum Sons {
 	PASSAR(true), CLICAR(true), TIQUE(true), RELOGIO(true), PARAR(true),
-	GIRAR(false), REVELAR(false), URGENTE(false), VITORIA(false), DERROTA(false);
+	GIRAR(false), REVELAR(false), URGENTE(false), VITORIA(false), DERROTA(false), ONDA(false), VOLTAR(false);
 
 	private final boolean deInterface;
 	private final SoundEvent evento;

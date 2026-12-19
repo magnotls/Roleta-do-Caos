@@ -6,6 +6,7 @@ import java.nio.file.Path;
 
 import com.google.gson.Gson;
 import com.google.gson.GsonBuilder;
+import com.google.gson.JsonObject;
 import com.google.gson.JsonParseException;
 
 import net.fabricmc.loader.api.FabricLoader;
@@ -15,11 +16,18 @@ public class Config {
 	private static final Gson GSON = new GsonBuilder().setPrettyPrinting().create();
 	private static Config atual = new Config();
 
+	/** Controle interno: permite atualizar valores padrão antigos sem mexer no que o jogador mudou. */
+	public int versao = 2;
 	public double giro_segundos = 6;
 	public double revelacao_segundos = 2;
-	public double cores_desafio_segundos = 30;
-	public double resultado_segundos = 4;
-	public double intervalo_segundos = 5;
+	public double cores_desafio_segundos = 15;
+	/** Quanto tempo o buraco fica aberto antes de o mundo voltar. */
+	public double buraco_segundos = 10;
+	public double intervalo_segundos = 3;
+	/** Lado do quadrado que some em volta de cada jogador, em blocos. 16 = uma chunk, 32 = quatro. */
+	public int buraco_tamanho = 16;
+	/** Quem cai no buraco renasce com os itens e a experiência. */
+	public boolean manter_inventario = true;
 	/** Estar na água conta como azul e estar na lava conta como laranja. */
 	public boolean liquidos_contam = true;
 	public double volume_interface = 0.7;
@@ -40,8 +48,12 @@ public class Config {
 
 		try {
 			if (Files.exists(arquivo)) {
-				Config lida = GSON.fromJson(Files.readString(arquivo), Config.class);
-				if (lida != null) atual = lida;
+				JsonObject json = GSON.fromJson(Files.readString(arquivo), JsonObject.class);
+
+				if (json != null) {
+					atual = GSON.fromJson(json, Config.class);
+					if (!json.has("versao")) atual.atualizarDaPrimeiraVersao();
+				}
 			}
 		} catch (IOException | JsonParseException e) {
 			// Não sobrescreve o arquivo do jogador: só avisa e usa os valores padrão.
@@ -60,11 +72,17 @@ public class Config {
 		}
 	}
 
+	private void atualizarDaPrimeiraVersao() {
+		if (cores_desafio_segundos == 30) cores_desafio_segundos = 15;
+		if (intervalo_segundos == 5) intervalo_segundos = 3;
+	}
+
 	private void limitar() {
 		giro_segundos = Math.clamp(giro_segundos, 2, 30);
 		revelacao_segundos = Math.clamp(revelacao_segundos, 0.5, 15);
 		cores_desafio_segundos = Math.clamp(cores_desafio_segundos, 3, 3600);
-		resultado_segundos = Math.clamp(resultado_segundos, 1, 60);
+		buraco_segundos = Math.clamp(buraco_segundos, 1, 300);
+		buraco_tamanho = Math.clamp(buraco_tamanho, 4, 48);
 		intervalo_segundos = Math.clamp(intervalo_segundos, 0.5, 600);
 		volume_interface = Math.clamp(volume_interface, 0, 1);
 		volume_efeitos = Math.clamp(volume_efeitos, 0, 1);

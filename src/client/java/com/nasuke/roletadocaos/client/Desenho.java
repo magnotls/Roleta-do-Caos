@@ -44,6 +44,28 @@ final class Desenho {
 		g.pose().popMatrix();
 	}
 
+	/** Texto com contorno escuro, legível sobre céu, neve ou grama sem precisar de fundo. */
+	static void contornado(GuiGraphicsExtractor g, String texto, float x, float y, float escala, int cor, float larguraMax) {
+		int alfa = cor >>> 24;
+		if (alfa < 8) return;
+		Font fonte = Minecraft.getInstance().font;
+		int largura = fonte.width(texto);
+		float e = Math.min(escala, larguraMax / Math.max(1, largura));
+		int escuro = alfa << 24 | 0x0E0B14;
+		g.pose().pushMatrix();
+		g.pose().translate(x, y + (escala - e) * 4);
+		g.pose().scale(e);
+
+		for (int dx = -1; dx <= 1; dx++) {
+			for (int dy = -1; dy <= 1; dy++) {
+				if (dx != 0 || dy != 0) g.text(fonte, texto, -largura / 2 + dx, dy, escuro, false);
+			}
+		}
+
+		g.text(fonte, texto, -largura / 2, 0, cor, false);
+		g.pose().popMatrix();
+	}
+
 	static void painel(GuiGraphicsExtractor g, int x, int y, int l, int a, int borda) {
 		g.fill(x + 1, y, x + l - 1, y + a, 0xFF0B0910);
 		g.fill(x, y + 1, x + l, y + a - 1, 0xFF0B0910);

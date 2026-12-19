@@ -1,13 +1,24 @@
 package com.nasuke.roletadocaos.teste;
 
+import java.util.HashMap;
+import java.util.Map;
+
 import net.minecraft.client.gui.screens.DeathScreen;
 import net.minecraft.core.BlockPos;
+import net.minecraft.server.MinecraftServer;
+import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.world.Container;
+import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.Items;
 import net.minecraft.world.level.block.Blocks;
+import net.minecraft.world.level.block.state.BlockState;
 
 import net.fabricmc.fabric.api.client.gametest.v1.FabricClientGameTest;
 import net.fabricmc.fabric.api.client.gametest.v1.context.ClientGameTestContext;
+import net.fabricmc.fabric.api.client.gametest.v1.context.TestServerContext;
 import net.fabricmc.fabric.api.client.gametest.v1.context.TestSingleplayerContext;
+import net.fabricmc.fabric.api.event.lifecycle.v1.ServerTickEvents;
 
 import com.nasuke.roletadocaos.Config;
 import com.nasuke.roletadocaos.client.MenuScreen;
@@ -16,109 +27,212 @@ import com.nasuke.roletadocaos.jogo.Fase;
 import com.nasuke.roletadocaos.jogo.Gerenciador;
 import com.nasuke.roletadocaos.jogo.Situacao;
 
-/** Joga uma partida de verdade: ganha uma rodada, perde outra e para no meio da terceira. */
+/** Joga em um mundo com terreno de verdade: vence, cai, para no meio e fecha o mundo com o buraco aberto. */
 @SuppressWarnings("UnstableApiUsage")
 public class RoletaClientTest implements FabricClientGameTest {
+	private static final int RAIO = 24;
+	private static long inicioDoTick;
+	private static final Map<Fase, long[]> tempos = new HashMap<>();
+
 	@Override
 	public void runTest(ClientGameTestContext c) {
+		ServerTickEvents.START_SERVER_TICK.register(s -> inicioDoTick = System.nanoTime());
+		ServerTickEvents.END_SERVER_TICK.register(s -> {
+			long ns = System.nanoTime() - inicioDoTick;
+			long[] t = tempos.computeIfAbsent(Gerenciador.fase(), f -> new long[3]);
+			t[0] = Math.max(t[0], ns);
+			t[1] += ns;
+			t[2]++;
+		});
 		c.getInput().resizeWindow(1280, 720);
 		c.runOnClient(cliente -> {
 			cliente.options.guiScale().set(3);
-			cliente.options.renderDistance().set(4);
+			cliente.options.renderDistance().set(5);
 		});
-		Config.get().cores_desafio_segundos = 12;
+		Config.get().cores_desafio_segundos = 8;
+		Config.get().buraco_segundos = 8;
+		BlockPos centro;
+		Map<BlockPos, BlockState> antes;
+		net.fabricmc.fabric.api.client.gametest.v1.world.TestWorldSave salvo;
 
-		try (TestSingleplayerContext mundo = c.worldBuilder().create()) {
-			var servidor = mundo.getServer();
-			passo("mundo criado");
-			servidor.runCommand("gamemode survival @a");
-			servidor.runCommand("time set day");
+		try (TestSingleplayerContext mundo = c.worldBuilder().setUseConsistentSettings(false)
+				.adjustSettings(a -> a.setSeed("nasuke")).create()) {
+			TestServerContext s = mundo.getServer();
+			salvo = mundo.getWorldSave();
+			for (String r : new String[] {"random_tick_speed 0", "spawn_mobs false", "advance_time false", "advance_weather false"}) s.runCommand("gamerule " + r);
+			s.runCommand("gamemode survival @a");
+			s.runCommand("time set day");
+			s.runCommand("weather clear");
 			mundo.getConnection().waitForChunksRender();
 
-			passo("mundo desenhado");
+			centro = s.computeOnServer(x -> {
+				ServerPlayer j = jogador(x);
+				BlockPos p = j.blockPosition();
+				ServerLevel m = j.level();
+				m.setBlockAndUpdate(p.below(), Blocks.REDSTONE_BLOCK.defaultBlockState());
+				m.setBlockAndUpdate(p.offset(3, 0, 0), Blocks.CHEST.defaultBlockState());
+				((Container) m.getBlockEntity(p.offset(3, 0, 0))).setItem(5, new ItemStack(Items.DIAMOND, 7));
+				j.teleportTo(p.getX() + 0.5, p.getY(), p.getZ() + 0.5);
+				j.getInventory().add(new ItemStack(Items.EMERALD, 3));
+				return p;
+			});
+			c.waitTicks(60);
+			antes = s.computeOnServer(x -> foto(x, centro));
+			passo("centro " + centro + " blocos " + antes.values().stream().filter(b -> !b.isAir()).count());
+			c.runOnClient(cliente -> cliente.player.setXRot(35));
+
+			// 1. Está no vermelho quando zera: sobrevive na ilha
+			s.runCommand("roleta cores");
+			s.runOnServer(x -> Gerenciador.forcarProximo(Cor.VERMELHO.ordinal()));
+			fase(s, Fase.GIRO);
+			c.waitTicks(50);
+			c.takeScreenshot("giro");
+			fase(s, Fase.REVELACAO);
+			c.waitTicks(25);
+			c.takeScreenshot("revelacao");
+			fase(s, Fase.DESAFIO);
+			c.waitTicks(60);
+			c.takeScreenshot("cronometro");
+			exigir(s.computeOnServer(x -> Gerenciador.situacao(jogador(x)) == Situacao.JOGANDO), "venceu antes do zero");
+			c.waitTicks(60);
+			c.takeScreenshot("cronometro_urgente");
+			fase(s, Fase.ONDA);
+			for (int i = 0; i < 4; i++) {
+				c.waitTicks(13);
+				c.takeScreenshot("onda_" + i);
+			}
+			fase(s, Fase.ABERTO);
+			c.waitTicks(14);
+			c.takeScreenshot("ilha");
+			exigir(s.computeOnServer(x -> Gerenciador.situacao(jogador(x)) == Situacao.VENCEU && jogador(x).isAlive()), "não sobreviveu na cor certa");
+			exigir(s.computeOnServer(x -> diferencas(foto(x, centro), antes)) > 5000, "o buraco não abriu");
+			fase(s, Fase.VOLTA);
+			c.waitTicks(25);
+			c.takeScreenshot("voltando");
+			fase(s, Fase.INTERVALO);
+			conferir(s, centro, antes, "depois da vitória");
+
+			// 2. Cinza: há pedra logo abaixo, mas quem errou cai mesmo assim
+			c.getInput().resizeWindow(608, 1080);
+			s.runOnServer(x -> Gerenciador.forcarProximo(Cor.CINZA.ordinal()));
+			fase(s, Fase.GIRO);
+			c.waitTicks(50);
+			c.takeScreenshot("vertical_giro");
+			fase(s, Fase.REVELACAO);
+			c.waitTicks(25);
+			c.takeScreenshot("vertical_revelacao");
+			fase(s, Fase.DESAFIO);
+			c.waitTicks(70);
+			c.takeScreenshot("vertical_cronometro");
+			fase(s, Fase.ONDA);
+			c.waitTicks(16);
+			c.takeScreenshot("vertical_errou");
+			int levou = s.waitFor(x -> !jogador(x).isAlive(), 260);
+			passo("morreu " + (levou + 16) + " ticks depois do zero, em Y " + s.computeOnServer(x -> (int) jogador(x).getY()));
+			exigir(s.computeOnServer(x -> jogador(x).getY() < jogador(x).level().getMinY()), "morreu antes de chegar ao void");
+			c.waitForScreen(DeathScreen.class);
+			c.runOnClient(cliente -> cliente.player.respawn());
+			c.waitFor(cliente -> cliente.gui.screen() == null);
+			c.waitTicks(10);
+			c.takeScreenshot("vertical_renasceu");
+			exigir(s.computeOnServer(x -> jogador(x).isAlive() && jogador(x).getY() > 30), "renasceu dentro do buraco");
+			exigir(s.computeOnServer(x -> jogador(x).getInventory().countItem(Items.EMERALD)) == 3, "perdeu os itens");
+			fase(s, Fase.INTERVALO);
+			conferir(s, centro, antes, "depois da derrota");
+
+			// 3. Parar com o buraco aberto devolve tudo na hora e não mata
+			c.getInput().resizeWindow(1280, 720);
+			voltarAoCentro(s, centro);
+			s.runOnServer(x -> Gerenciador.forcarProximo(Cor.ROSA.ordinal()));
+			fase(s, Fase.ONDA);
+			c.waitTicks(50);
+			s.runCommand("roleta stop");
+			c.waitTicks(5);
+			c.takeScreenshot("parada");
+			conferir(s, centro, antes, "depois do stop");
+			c.waitTicks(100);
+			exigir(s.computeOnServer(x -> Gerenciador.fase() == Fase.PARADA && jogador(x).isAlive() && jogador(x).getY() > 30), "o stop não salvou o jogador");
+			relatorio("16x16");
+
+			// 4. Quatro chunks, para medir o peso
+			Config.get().buraco_tamanho = 32;
+			voltarAoCentro(s, centro);
+			s.runCommand("roleta cores");
+			s.runOnServer(x -> Gerenciador.forcarProximo(Cor.VERMELHO.ordinal()));
+			fase(s, Fase.ABERTO);
+			c.waitTicks(5);
+			c.takeScreenshot("ilha_32");
+			fase(s, Fase.INTERVALO);
+			conferir(s, centro, antes, "depois de 32x32");
+			relatorio("32x32");
+
+			// 5. Fecha o mundo com o buraco aberto
+			s.runOnServer(x -> Gerenciador.forcarProximo(Cor.VERMELHO.ordinal()));
+			fase(s, Fase.ABERTO);
+		}
+
+		exigir(Gerenciador.fase() == Fase.PARADA, "a roleta sobreviveu ao fechamento do mundo");
+
+		try (TestSingleplayerContext mundo = salvo.open()) {
+			mundo.getConnection().waitForChunksDownload();
+			conferir(mundo.getServer(), centro, antes, "depois de reabrir o mundo");
 			c.setScreen(MenuScreen::new);
 			c.waitTicks(5);
 			c.takeScreenshot("menu");
 			c.setScreen(() -> null);
-
-			// Rodada 1: pisa na cor e vence
-			servidor.runCommand("roleta cores");
-			servidor.runOnServer(s -> Gerenciador.forcarProximo(Cor.VERMELHO.ordinal()));
-			fase(servidor, Fase.GIRO);
-			c.waitTicks(30);
-			c.takeScreenshot("giro");
-			c.waitTicks(70);
-			c.takeScreenshot("giro_fim");
-			fase(servidor, Fase.REVELACAO);
-			c.waitTicks(25);
-			c.takeScreenshot("revelacao");
-			fase(servidor, Fase.DESAFIO);
-			c.waitTicks(40);
-			c.takeScreenshot("desafio");
-			exigir(servidor.computeOnServer(s -> Gerenciador.situacao(jogador(s)) == Situacao.JOGANDO), "venceu sem pisar na cor");
-			servidor.runOnServer(s -> {
-				BlockPos pos = jogador(s).blockPosition().below();
-				jogador(s).level().setBlockAndUpdate(pos, Blocks.REDSTONE_BLOCK.defaultBlockState());
-			});
-			servidor.waitFor(s -> Gerenciador.situacao(jogador(s)) == Situacao.VENCEU, 40);
-			c.waitTicks(14);
-			c.takeScreenshot("vitoria");
-			fase(servidor, Fase.INTERVALO);
-
-			// Rodada 2 (tela vertical): não acha a cor e morre
-			c.getInput().resizeWindow(608, 1080);
-			servidor.runOnServer(s -> Gerenciador.forcarProximo(Cor.ROSA.ordinal()));
-			fase(servidor, Fase.GIRO);
-			c.waitTicks(50);
-			c.takeScreenshot("vertical_giro");
-			fase(servidor, Fase.REVELACAO);
-			c.waitTicks(25);
-			c.takeScreenshot("vertical_revelacao");
-			fase(servidor, Fase.DESAFIO);
-			c.waitTicks(12 * 20 - 55);
-			c.takeScreenshot("vertical_urgente");
-			fase(servidor, Fase.CASTIGO);
-			c.waitTicks(14);
-			c.takeScreenshot("vertical_tempo_esgotado");
-			exigir(servidor.computeOnServer(s -> jogador(s).isAlive()), "morreu antes da hora");
-			c.waitForScreen(DeathScreen.class);
-			c.waitTicks(5);
-			c.takeScreenshot("vertical_morte");
-
-			// Ninguém vivo: a roleta espera. Depois renasce e ela volta sozinha.
-			fase(servidor, Fase.INTERVALO);
-			c.waitTicks(160);
-			exigir(servidor.computeOnServer(s -> Gerenciador.fase() == Fase.INTERVALO), "girou com o jogador morto");
-			c.runOnClient(cliente -> cliente.player.respawn());
-			c.waitFor(cliente -> cliente.gui.screen() == null);
-			fase(servidor, Fase.GIRO);
-
-			// Para no meio do giro: nada pode continuar
-			c.waitTicks(20);
-			servidor.runCommand("roleta stop");
-			c.waitTicks(5);
-			c.takeScreenshot("parada");
-			c.waitTicks(400);
-			exigir(servidor.computeOnServer(s -> Gerenciador.fase() == Fase.PARADA && jogador(s).isAlive()), "continuou depois do stop");
-
-			// Sair do mundo com a roleta ligada
-			servidor.runCommand("roleta cores");
-			fase(servidor, Fase.GIRO);
 		}
 
-		exigir(Gerenciador.fase() == Fase.PARADA, "a roleta sobreviveu ao fechamento do mundo");
+		passo("tudo certo");
+	}
+
+	private static void voltarAoCentro(TestServerContext s, BlockPos centro) {
+		s.runOnServer(x -> jogador(x).teleportTo(centro.getX() + 0.5, centro.getY(), centro.getZ() + 0.5));
+	}
+
+	private static Map<BlockPos, BlockState> foto(MinecraftServer s, BlockPos centro) {
+		ServerLevel m = s.overworld();
+		Map<BlockPos, BlockState> foto = new HashMap<>();
+
+		for (BlockPos p : BlockPos.betweenClosed(centro.getX() - RAIO, m.getMinY(), centro.getZ() - RAIO,
+				centro.getX() + RAIO, centro.getY() + 40, centro.getZ() + RAIO)) foto.put(p.immutable(), m.getBlockState(p));
+
+		return foto;
+	}
+
+	private static int diferencas(Map<BlockPos, BlockState> a, Map<BlockPos, BlockState> b) {
+		int n = 0;
+
+		for (var e : b.entrySet()) {
+			if (a.get(e.getKey()) == e.getValue()) continue;
+			if (n++ < 6) passo("  diferente em " + e.getKey() + ": era " + e.getValue() + ", está " + a.get(e.getKey()));
+		}
+
+		return n;
+	}
+
+	private static void conferir(TestServerContext s, BlockPos centro, Map<BlockPos, BlockState> antes, String quando) {
+		int n = s.computeOnServer(x -> diferencas(foto(x, centro), antes));
+		passo("blocos diferentes " + quando + ": " + n);
+		exigir(n == 0, n + " blocos não voltaram " + quando);
+		exigir(s.computeOnServer(x -> x.overworld().getBlockEntity(centro.offset(3, 0, 0)) instanceof Container bau
+				&& bau.getItem(5).is(Items.DIAMOND) && bau.getItem(5).getCount() == 7), "o baú perdeu o conteúdo " + quando);
+	}
+
+	private static void relatorio(String nome) {
+		tempos.forEach((f, t) -> passo("tempo " + nome + " " + f + ": pior " + t[0] / 1_000_000 + " ms, média " + t[1] / Math.max(1, t[2]) / 1000 + " us"));
+		tempos.clear();
 	}
 
 	private static void passo(String texto) {
 		System.out.println("PASSO|" + texto);
 	}
 
-	private static void fase(net.fabricmc.fabric.api.client.gametest.v1.context.TestServerContext servidor, Fase fase) {
-		servidor.waitFor(s -> Gerenciador.fase() == fase, 600);
+	private static void fase(TestServerContext s, Fase fase) {
+		s.waitFor(x -> Gerenciador.fase() == fase, 900);
 		passo("fase " + fase);
 	}
 
-	private static ServerPlayer jogador(net.minecraft.server.MinecraftServer s) {
+	private static ServerPlayer jogador(MinecraftServer s) {
 		return s.getPlayerList().getPlayers().getFirst();
 	}
 

@@ -9,7 +9,6 @@ import net.minecraft.util.Util;
 
 import com.nasuke.roletadocaos.Config;
 import com.nasuke.roletadocaos.cor.Cor;
-import com.nasuke.roletadocaos.jogo.Fase;
 import com.nasuke.roletadocaos.jogo.Situacao;
 import com.nasuke.roletadocaos.rede.EstadoPayload;
 
@@ -81,15 +80,14 @@ final class TelaDaRoleta {
 			}
 			case DESAFIO -> {
 				if (t < 7) roleta(g, EstadoCliente.anguloFinal, 1 - Desenho.suave(t / 7f), true, 20);
-				if (e.situacao() == Situacao.VENCEU) vitoria(g, e.rodada());
-				else desafio(g, e, cor, t);
+				if (e.situacao() == Situacao.JOGANDO) desafio(g, e, cor, t);
 			}
-			case CASTIGO -> {
-				if (e.situacao() == Situacao.JOGANDO) tempoEsgotado(g, t);
-				else if (e.situacao() == Situacao.VENCEU) vitoria(g, e.rodada());
+			case ONDA -> {
+				if (e.situacao() == Situacao.PERDEU) errou(g, t);
+				else if (e.situacao() == Situacao.VENCEU) naoSaia(g, t);
 			}
-			case RESULTADO -> {
-				if (e.situacao() == Situacao.VENCEU) vitoria(g, e.rodada());
+			case ABERTO -> {
+				if (e.situacao() == Situacao.VENCEU) vitoria(g, t, e.rodada());
 			}
 			default -> { }
 		}
@@ -110,13 +108,22 @@ final class TelaDaRoleta {
 		}
 	}
 
-	/** Aumenta painéis e textos quando a tela é grande para a escala da interface, como na vertical. */
+	/** Largura que sobrevive ao corte 9:16 dos Shorts. Nada importante pode passar dela. */
+	private static float faixa(GuiGraphicsExtractor g) {
+		return Math.min(g.guiWidth(), g.guiHeight() * 9f / 16f);
+	}
+
+	/** Aumenta os textos quando a tela é grande para a escala da interface, como na vertical. */
 	private static float ui(GuiGraphicsExtractor g) {
-		return Mth.clamp((int) (Math.min(g.guiWidth() / 200f, g.guiHeight() / 240f) * 2) / 2f, 1, 4);
+		return Mth.clamp((int) (faixa(g) / 130f * 2) / 2f, 1, 4);
 	}
 
 	private static float lado(GuiGraphicsExtractor g) {
-		return Math.min(g.guiWidth() * 0.94f, g.guiHeight() * 0.70f) * (float) Config.get().tamanho_roleta;
+		return faixa(g) * 0.80f * (float) Config.get().tamanho_roleta;
+	}
+
+	private static float centroDaRoleta(GuiGraphicsExtractor g) {
+		return g.guiHeight() * 0.43f;
 	}
 
 	private static void roleta(GuiGraphicsExtractor g, float angulo, float escala, boolean revelada, float t) {
@@ -127,7 +134,7 @@ final class TelaDaRoleta {
 		int brilho = revelada ? Cor.TODAS[fatia].rgb : 0xFFC84A;
 
 		g.pose().pushMatrix();
-		g.pose().translate(g.guiWidth() / 2f, g.guiHeight() * 0.50f);
+		g.pose().translate(g.guiWidth() / 2f, centroDaRoleta(g));
 		g.pose().scale(escala);
 
 		g.pose().pushMatrix();
@@ -163,9 +170,9 @@ final class TelaDaRoleta {
 	private static void titulo(GuiGraphicsExtractor g, String pt, String en, float a) {
 		float x = g.guiWidth() / 2f;
 		float u = ui(g);
-		float topo = Math.max(4, g.guiHeight() * 0.50f - lado(g) / 2 - 27 * u);
-		Desenho.texto(g, pt, x, topo, 1.6f * u, Desenho.alfa(0xFFCC33, a), g.guiWidth() - 12);
-		Desenho.texto(g, en, x, topo + 15 * u, u, Desenho.alfa(0xD8D0E6, a), g.guiWidth() - 12);
+		float topo = Math.max(4, centroDaRoleta(g) - lado(g) / 2 - 27 * u);
+		Desenho.contornado(g, pt, x, topo, 1.5f * u, Desenho.alfa(0xFFCC33, a), faixa(g) * 0.92f);
+		Desenho.contornado(g, en, x, topo + 14 * u, u, Desenho.alfa(0xFFFFFF, a), faixa(g) * 0.92f);
 	}
 
 	private static int claro(Cor cor) {
@@ -178,54 +185,63 @@ final class TelaDaRoleta {
 
 	private static void nomeRevelado(GuiGraphicsExtractor g, Cor cor, float t) {
 		float u = ui(g);
-		int l = Math.min((int) (g.guiWidth() / u) - 12, 190);
 		g.pose().pushMatrix();
-		g.pose().translate(g.guiWidth() / 2f, g.guiHeight() * 0.50f + lado(g) * 0.22f);
+		g.pose().translate(g.guiWidth() / 2f, centroDaRoleta(g) + lado(g) / 2 + 17 * u);
 		g.pose().scale(u * Math.max(0.01f, Desenho.pop(t / 8f)));
-		Desenho.painel(g, -l / 2, -25, l, 50, claro(cor));
-		Desenho.texto(g, cor.pt, 0, -18, 3, claro(cor), l - 14);
-		Desenho.texto(g, cor.en, 0, 9, 1.3f, 0xFFFFFFFF, l - 14);
+		nome(g, cor, -11, 2.4f);
 		g.pose().popMatrix();
 	}
 
+	private static void nome(GuiGraphicsExtractor g, Cor cor, float y, float escala) {
+		float max = faixa(g) / ui(g) * 0.92f;
+		Desenho.contornado(g, cor.pt, 0, y, escala, claro(cor), max);
+		Desenho.contornado(g, cor.en, 0, y + 9 * escala + 1, escala * 0.5f, 0xFFFFFFFF, max);
+	}
+
+	/** O bloco é o cronômetro: a cor escorre de cima para baixo e o número fica dentro. */
 	private static void desafio(GuiGraphicsExtractor g, EstadoPayload e, Cor cor, float t) {
-		if (e.situacao() != Situacao.JOGANDO) return;
 		float restam = Math.max(0, e.total() - t);
 		int segundos = Mth.ceil(restam / 20f);
 		boolean urgente = segundos <= 5;
-		float batimento = urgente ? 1 - (restam / 20f - (segundos - 1)) : 1; // 0 no início de cada segundo
+		float batida = 1 - (restam / 20f - (segundos - 1)); // 0 no começo de cada segundo
+		if (urgente) bordaVermelha(g, 0.15f + 0.35f * (1 - batida));
+
 		float u = ui(g);
-		int l = Math.min((int) (g.guiWidth() / u) - 8, 176);
-		int corTempo = urgente ? 0xFFFF4040 : segundos <= 10 ? Desenho.OURO : 0xFFFFFFFF;
-
-		if (urgente) bordaVermelha(g, 0.15f + 0.35f * (1 - batimento));
-
+		float tremor = urgente ? (1 - batida) * 1.6f : 0;
 		g.pose().pushMatrix();
-		g.pose().translate(g.guiWidth() / 2f, u * (5 - 70 * (1 - Desenho.pop((t - 3) / 9f))));
+		g.pose().translate(g.guiWidth() / 2f, u * (9 - 90 * (1 - Desenho.pop((t - 3) / 9f))));
 		g.pose().scale(u);
-		Desenho.painel(g, -l / 2, 0, l, 56, urgente ? 0xFFFF4040 : claro(cor));
-
-		// Amostra da cor
-		g.fill(-l / 2 + 7, 8, -l / 2 + 39, 40, 0xFF000000);
-		g.fill(-l / 2 + 8, 9, -l / 2 + 38, 39, 0xFF000000 | cor.rgb);
-		g.fill(-l / 2 + 8, 9, -l / 2 + 38, 12, 0x40FFFFFF);
-		g.fill(-l / 2 + 8, 36, -l / 2 + 38, 39, 0x40000000);
-
-		Desenho.texto(g, "PISE NO / STEP ON", 0, 7, 0.8f, 0xFFB7AECB, l - 92);
-		Desenho.texto(g, cor.pt, 0, 16, 1.7f, claro(cor), l - 92);
-		Desenho.texto(g, cor.en, 0, 32, 1, 0xFFFFFFFF, l - 92);
 
 		g.pose().pushMatrix();
-		g.pose().translate(l / 2f - 23, 24);
-		g.pose().scale(urgente ? 1.35f - 0.35f * Desenho.suave(batimento * 3) : 1);
-		Desenho.texto(g, Integer.toString(segundos), 0, -10, 2.6f, corTempo, 36);
+		g.pose().translate(Mth.sin(t * 5.1f) * tremor, 20 + Mth.cos(t * 6.3f) * tremor);
+		g.pose().scale(urgente ? 1.18f - 0.18f * Desenho.suave(batida * 3) : 1);
+		bloco(g, cor, restam / Math.max(1, e.total()));
+		Desenho.contornado(g, Integer.toString(segundos), 1, -9, 2.4f, urgente ? 0xFFFF5050 : 0xFFFFFFFF, 36);
 		g.pose().popMatrix();
 
-		// Barra de tempo
-		int cheia = l - 14;
-		g.fill(-l / 2 + 7, 45, l / 2 - 7, 50, 0xFF000000);
-		g.fill(-l / 2 + 7, 45, -l / 2 + 7 + Math.round(cheia * restam / Math.max(1, e.total())), 50, corTempo);
+		nome(g, cor, 46, 1.7f);
 		g.pose().popMatrix();
+	}
+
+	/** Bloco de 40x40 em volta da origem, com grão de 5 em 5 pontos. */
+	private static void bloco(GuiGraphicsExtractor g, Cor cor, float cheio) {
+		g.fill(-21, -21, 21, 21, 0xFF0E0B14);
+		int nivel = 20 - Math.round(40 * cheio);
+
+		for (int x = 0; x < 8; x++) {
+			for (int y = 0; y < 8; y++) {
+				float grao = ruido(x * 31 + y * 7 + 5) - 0.5f;
+				int tom = Desenho.misturar(cor.rgb, grao > 0 ? 0xFFFFFF : 0x000000, Math.abs(grao) * 0.28f);
+				int vazio = Desenho.misturar(tom, 0x14101C, 0.78f);
+				int x1 = x * 5 - 20;
+				int y1 = y * 5 - 20;
+				int corte = Mth.clamp(nivel, y1, y1 + 5);
+				if (corte > y1) g.fill(x1, y1, x1 + 5, corte, vazio);
+				if (corte < y1 + 5) g.fill(x1, corte, x1 + 5, y1 + 5, tom);
+			}
+		}
+
+		if (cheio > 0 && cheio < 1) g.fill(-20, nivel, 20, nivel + 1, 0xB0FFFFFF);
 	}
 
 	private static void bordaVermelha(GuiGraphicsExtractor g, float a) {
@@ -235,31 +251,34 @@ final class TelaDaRoleta {
 		g.fillGradient(0, g.guiHeight() - altura, g.guiWidth(), g.guiHeight(), 0x00FF1010, cor);
 	}
 
-	private static void tempoEsgotado(GuiGraphicsExtractor g, float t) {
-		bordaVermelha(g, 0.65f);
+	private static void errou(GuiGraphicsExtractor g, float t) {
+		float a = Math.min(1, (34 - t) / 8f);
+		if (a <= 0) return;
+		bordaVermelha(g, 0.6f * a);
 		float tremor = Math.max(0, 1 - t / 16f) * 4;
-		g.pose().pushMatrix();
-		g.pose().translate(g.guiWidth() / 2f + Mth.sin(t * 4.1f) * tremor, g.guiHeight() * 0.36f + Mth.cos(t * 5.3f) * tremor);
-		float u = ui(g);
-		g.pose().scale(u * (3 - 2 * Desenho.suave(t / 5f)));
-		float max = g.guiWidth() / u - 16;
-		Desenho.texto(g, "TEMPO ESGOTADO!", 0, -16, 3, 0xFFFF4040, max);
-		Desenho.texto(g, "TIME'S UP!", 0, 14, 1.6f, 0xFFFFFFFF, max);
-		g.pose().popMatrix();
+		cartaz(g, "ERROU!", "WRONG!", 0xFF4040, a, 3 - 2 * Desenho.suave(t / 5f), Mth.sin(t * 4.1f) * tremor, Mth.cos(t * 5.3f) * tremor);
 	}
 
-	private static void vitoria(GuiGraphicsExtractor g, int semente) {
-		float t = EstadoCliente.desdeSituacao;
-		if (t > 70) return;
-		float a = Math.min(1, (70 - t) / 12f);
+	private static void naoSaia(GuiGraphicsExtractor g, float t) {
+		float a = Math.min(1, (50 - t) / 10f);
+		if (a > 0) cartaz(g, "NÃO SE MEXA!", "DON'T MOVE!", 0xFFD84A, a, Math.max(0.01f, Desenho.pop(t / 8f)), 0, 0);
+	}
+
+	private static void vitoria(GuiGraphicsExtractor g, float t, int semente) {
+		if (t > 60) return;
+		float a = Math.min(1, (60 - t) / 12f);
 		confete(g, t, a, semente);
-		g.pose().pushMatrix();
-		g.pose().translate(g.guiWidth() / 2f, g.guiHeight() * 0.30f);
+		cartaz(g, "CONSEGUIU!", "YOU MADE IT!", 0x5BE04A, a, Math.max(0.01f, Desenho.pop((t + 1) / 9f)), 0, 0);
+	}
+
+	private static void cartaz(GuiGraphicsExtractor g, String pt, String en, int rgb, float a, float escala, float dx, float dy) {
 		float u = ui(g);
-		g.pose().scale(u * Math.max(0.01f, Desenho.pop((t + 1) / 9f)));
-		float max = g.guiWidth() / u - 16;
-		Desenho.texto(g, "CONSEGUIU!", 0, -16, 3.4f, Desenho.alfa(0x5BE04A, a), max);
-		Desenho.texto(g, "YOU MADE IT!", 0, 16, 1.6f, Desenho.alfa(0xFFFFFF, a), max);
+		float max = faixa(g) / u * 0.92f;
+		g.pose().pushMatrix();
+		g.pose().translate(g.guiWidth() / 2f + dx, g.guiHeight() * 0.27f + dy);
+		g.pose().scale(u * escala);
+		Desenho.contornado(g, pt, 0, -14, 2.6f, Desenho.alfa(rgb, a), max);
+		Desenho.contornado(g, en, 0, 11, 1.3f, Desenho.alfa(0xFFFFFF, a), max);
 		g.pose().popMatrix();
 	}
 
@@ -270,7 +289,7 @@ final class TelaDaRoleta {
 			float s1 = ruido(i * 3 + semente * 211);
 			float s2 = ruido(i * 3 + 1 + semente * 211);
 			float s3 = ruido(i * 3 + 2 + semente * 211);
-			float x = g.guiWidth() / 2f + (s1 - 0.5f) * 9f * escala * t * (1 - t / 170f);
+			float x = g.guiWidth() / 2f + (s1 - 0.5f) * 6f * escala * t * (1 - t / 170f);
 			float y = g.guiHeight() * 0.32f + (-(2 + 4.5f * s2) * t + 0.11f * t * t) * escala;
 			g.pose().pushMatrix();
 			g.pose().translate(x, y);

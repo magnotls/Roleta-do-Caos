@@ -11,6 +11,7 @@
 		"main": ["com.nasuke.roletadocaos.RoletaDoCaos"],
 		"client": ["com.nasuke.roletadocaos.client.RoletaDoCaosClient"]
 	},
+	"mixins": ["roletadocaos.mixins.json"],
 	"depends": {
 		"fabricloader": ">=0.20.1",
 		"minecraft": "~26.3",

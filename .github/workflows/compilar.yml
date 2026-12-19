@@ -22,6 +22,11 @@ jobs:
       - run: chmod +x ./gradlew
       - name: Compilar
         run: ./gradlew assemble --stacktrace
+      - name: Assinaturas (se não compilar)
+        if: failure()
+        run: |
+          CP=$(find ~/.gradle .gradle -name '*.jar' -path '*minecraft*' | tr '\n' ':')
+          for c in net.minecraft.world.level.block.Block net.minecraft.world.level.block.entity.BlockEntity net.minecraft.world.entity.player.Player net.minecraft.world.entity.player.Inventory net.minecraft.world.entity.Entity net.minecraft.server.level.ServerPlayer net.minecraft.server.level.ServerLevel net.minecraft.world.level.Level net.minecraft.world.level.CollisionGetter net.minecraft.core.particles.BlockParticleOption; do echo "## $c"; javap -cp "$CP" -protected -constants $c | grep -iE "UPDATE_|save|loadStatic|drop|replaceWith|tag|teleportTo|noCollision|setBlock|getHeight|fallDistance|experience|BlockParticleOption|getM..Y"; done
       - uses: actions/upload-artifact@v7
         with:
           name: mod

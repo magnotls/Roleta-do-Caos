@@ -14,6 +14,11 @@
 			"roletadocaos:girar"
 		]
 	},
+	"onda": {
+		"sounds": [
+			"roletadocaos:onda"
+		]
+	},
 	"parar": {
 		"sounds": [
 			"roletadocaos:parar"
@@ -47,6 +52,11 @@
 	"vitoria": {
 		"sounds": [
 			"roletadocaos:vitoria"
+		]
+	},
+	"voltar": {
+		"sounds": [
+			"roletadocaos:voltar"
 		]
 	}
 }

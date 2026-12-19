@@ -28,3 +28,14 @@ save("urgente",mix([(0,env(sq(1245,t(.1)),k=26)),(.1,env(sq(932,t(.16)),k=20))],
 save("passar",env(np.sin(2*np.pi*760*t(.05)),k=60),.35)
 save("clicar",mix([(0,env(sq(520,t(.06)),k=45)),(.05,env(sq(780,t(.1)),k=30))],.17),.55)
 save("parar",mix([(0,blip(67,.25,12)),(.1,blip(60,.4,9))],.55),.55)
+# onda: estrondo grave que cresce e despenca
+D=3.6; tt=t(D); n=rng.normal(size=len(tt)); g=np.cumsum(n-np.convolve(n,np.ones(900)/900,"same")); g-=np.convolve(g,np.ones(2205)/2205,"same"); g/=np.abs(g).max()
+m=np.convolve(n,np.ones(14)/14,"same"); m/=np.abs(m).max()
+cortes=np.zeros(len(tt)); c=.25
+while c<D-.2:
+    i=int(c*SR); q=ruido(.09,45)*.5; cortes[i:i+len(q)]+=q; c+=.16-.10*min(1,c/2)
+queda=np.sin(2*np.pi*np.cumsum(170*np.exp(-tt*.55))/SR)
+save("onda",(g*.9+m*.35*(tt/D)+cortes*.5+queda*.45)*np.minimum(tt/.4,1)*np.clip((D-tt)/.9,0,1),.85)
+# volta: subida com notas
+D=2.8; tt=t(D); sobe=np.sin(2*np.pi*np.cumsum(70*np.exp(tt*.62))/SR)*np.minimum(tt/.3,1)*np.clip((2.5-tt)/.3,0,1)*.3
+save("voltar",eco(mix([(0,sobe)]+[(.12+i*.27,blip(k,.5,8)*.55) for i,k in enumerate((48,52,55,60,64,67,72,76))]+[(2.3,blip(84,.5,6)*.7)],D)),.7)

@@ -1,10 +1,12 @@
 package com.nasuke.roletadocaos.jogo;
 
+import java.util.ArrayList;
 import java.util.HashMap;
+import java.util.List;
 import java.util.Map;
+import java.util.Set;
 import java.util.UUID;
 
-import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.resources.ResourceKey;
 import net.minecraft.server.MinecraftServer;
@@ -13,11 +15,9 @@ import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.util.RandomSource;
 import net.minecraft.world.damagesource.DamageSource;
 import net.minecraft.world.damagesource.DamageType;
-import net.minecraft.world.entity.EntitySpawnReason;
-import net.minecraft.world.entity.EntityTypes;
-import net.minecraft.world.entity.LightningBolt;
 
 import net.fabricmc.fabric.api.entity.event.v1.ServerLivingEntityEvents;
+import net.fabricmc.fabric.api.entity.event.v1.ServerPlayerEvents;
 import net.fabricmc.fabric.api.event.lifecycle.v1.ServerLifecycleEvents;
 import net.fabricmc.fabric.api.event.lifecycle.v1.ServerTickEvents;
 import net.fabricmc.fabric.api.networking.v1.ServerPlayConnectionEvents;
@@ -29,15 +29,20 @@ import com.nasuke.roletadocaos.rede.EstadoPayload;
 
 /**
  * Conduz a roleta ativa. Existe no máximo uma por servidor e todos os jogadores conectados
- * participam do mesmo sorteio. Nada é salvo no mundo: parar, sair ou fechar limpa tudo.
+ * participam do mesmo sorteio. Parar, sair ou fechar o mundo devolve os blocos na hora.
  */
 public final class Gerenciador {
 	public static final ResourceKey<DamageType> DANO = ResourceKey.create(Registries.DAMAGE_TYPE, RoletaDoCaos.id("roleta"));
-	private static final int TICKS_CASTIGO = 30;
+	/** Estar no ar por até meio segundo no zero ainda conta o último bloco pisado. */
+	private static final int TOLERANCIA_PULO = 10;
+	private static final String MANTER = "roletadocaos.manter_itens";
 	private static final int TICKS_APOS_RENASCER = 40;
 
 	private static final RandomSource SORTE = RandomSource.create();
 	private static final Map<UUID, Situacao> jogadores = new HashMap<>();
+	/** Último tick em que cada jogador esteve na resposta certa. */
+	private static final Map<UUID, Integer> ultimoAcerto = new HashMap<>();
+	private static final List<Buraco> buracos = new ArrayList<>();
 
 	private static Modalidade modalidade;
 	private static Fase fase = Fase.PARADA;
@@ -58,12 +63,39 @@ public final class Gerenciador {
 		ServerPlayConnectionEvents.JOIN.register((conexao, envio, servidor) -> enviar(conexao.player));
 		ServerPlayConnectionEvents.DISCONNECT.register((conexao, servidor) -> jogadores.remove(conexao.player.getUUID()));
 		ServerLivingEntityEvents.AFTER_DEATH.register((entidade, fonte) -> {
-			// Morreu de outra coisa no meio da rodada: também perdeu.
-			if (entidade instanceof ServerPlayer jogador && jogadores.get(jogador.getUUID()) == Situacao.JOGANDO) {
+			// Qualquer morte no meio da rodada é derrota, até a de quem escorregou da ilha.
+			if (entidade instanceof ServerPlayer jogador && fase != Fase.INTERVALO && jogadores.containsKey(jogador.getUUID())) {
 				jogadores.put(jogador.getUUID(), Situacao.PERDEU);
 				enviar(jogador);
 			}
 		});
+		ServerPlayerEvents.COPY_FROM.register((antigo, novo, vivo) -> {
+			if (vivo || !antigo.entityTags().contains(MANTER)) return;
+			novo.getInventory().replaceWith(antigo.getInventory());
+			novo.experienceLevel = antigo.experienceLevel;
+			novo.experienceProgress = antigo.experienceProgress;
+			novo.totalExperience = antigo.totalExperience;
+			novo.removeTag(MANTER);
+		});
+		ServerPlayerEvents.AFTER_RESPAWN.register((antigo, novo, vivo) -> {
+			if (vivo) return;
+			jogadores.remove(novo.getUUID()); // Fora desta rodada: não é perseguido de novo.
+			enviar(novo);
+
+			for (Buraco buraco : buracos) {
+				if (buraco.mundo == novo.level() && buraco.contem(novo.blockPosition(), 3)) {
+					buraco.tirarDaqui(novo);
+					break;
+				}
+			}
+		});
+	}
+
+	/** Chamado pelo mixin na hora de derrubar os itens de quem morreu. */
+	public static boolean guardarItens(ServerPlayer jogador) {
+		if (buracos.isEmpty() || !Config.get().manter_inventario || !jogadores.containsKey(jogador.getUUID())) return false;
+		jogador.addTag(MANTER); // Vai junto no arquivo do jogador, se ele sair na tela de morte.
+		return true;
 	}
 
 	public static void iniciar(MinecraftServer servidor, Modalidade nova) {
@@ -81,6 +113,9 @@ public final class Gerenciador {
 	}
 
 	private static void limpar() {
+		buracos.forEach(Buraco::devolverTudo);
+		buracos.clear();
+		ultimoAcerto.clear();
 		modalidade = null;
 		fase = Fase.PARADA;
 		jogadores.clear();
@@ -112,15 +147,35 @@ public final class Gerenciador {
 
 		restam--;
 
-		if (fase == Fase.DESAFIO) {
-			verificarVencedores(servidor);
+		int passados = total - restam - 1;
 
-			if (!jogadores.containsValue(Situacao.JOGANDO)) {
-				mudarFase(servidor, Fase.RESULTADO, Config.ticks(Config.get().resultado_segundos));
-				return;
+		switch (fase) {
+			case DESAFIO -> {
+				List<ServerPlayer> vivos = participantes(servidor, Situacao.JOGANDO);
+
+				if (vivos.isEmpty()) {
+					mudarFase(servidor, Fase.INTERVALO, Config.ticks(Config.get().intervalo_segundos));
+					return;
+				}
+
+				for (ServerPlayer jogador : vivos) {
+					if (modalidade.cumpriu(jogador, resultado)) ultimoAcerto.put(jogador.getUUID(), restam);
+				}
+
+				if (restam > 0 && restam % 20 == 0) servidor.getPlayerList().getPlayers().forEach(Gerenciador::enviar);
 			}
-
-			if (restam > 0 && restam % 20 == 0) servidor.getPlayerList().getPlayers().forEach(Gerenciador::enviar);
+			case ONDA -> {
+				buracos.forEach(b -> b.tickDaOnda(passados));
+				engolir(servidor, passados);
+			}
+			case ABERTO -> engolir(servidor, Integer.MAX_VALUE);
+			case VOLTA -> {
+				buracos.forEach(b -> b.tickDaVolta(passados));
+				for (Buraco b : buracos) servidor.getPlayerList().getPlayers().forEach(j -> {
+					if (j.isAlive()) b.desenterrar(j);
+				});
+			}
+			default -> { }
 		}
 
 		if (restam <= 0) avancar(servidor);
@@ -137,6 +192,7 @@ public final class Gerenciador {
 				desvio = SORTE.nextFloat() * 0.84f - 0.42f;
 				voltas = 5 + SORTE.nextInt(3);
 				jogadores.clear();
+				ultimoAcerto.clear();
 
 				for (ServerPlayer jogador : servidor.getPlayerList().getPlayers()) {
 					if (podeJogar(jogador)) jogadores.put(jogador.getUUID(), Situacao.JOGANDO);
@@ -146,13 +202,58 @@ public final class Gerenciador {
 			}
 			case GIRO -> mudarFase(servidor, Fase.REVELACAO, Config.ticks(config.revelacao_segundos));
 			case REVELACAO -> mudarFase(servidor, Fase.DESAFIO, modalidade.ticksDoDesafio());
-			case DESAFIO -> mudarFase(servidor, Fase.CASTIGO, TICKS_CASTIGO);
-			case CASTIGO -> {
-				castigar(servidor);
-				mudarFase(servidor, Fase.RESULTADO, Config.ticks(config.resultado_segundos));
+			case DESAFIO -> mudarFase(servidor, Fase.ONDA, abrirBuracos(servidor));
+			case ONDA -> mudarFase(servidor, Fase.ABERTO, Config.ticks(config.buraco_segundos));
+			case ABERTO -> {
+				// Ninguém que errou passa daqui, nem voando.
+				participantes(servidor, Situacao.PERDEU).forEach(Gerenciador::matar);
+				mudarFase(servidor, Fase.VOLTA, Buraco.TICKS_VOLTA);
 			}
-			case RESULTADO -> mudarFase(servidor, Fase.INTERVALO, Config.ticks(config.intervalo_segundos));
+			case VOLTA -> {
+				buracos.forEach(Buraco::devolverTudo);
+				buracos.clear();
+				mudarFase(servidor, Fase.INTERVALO, Config.ticks(config.intervalo_segundos));
+			}
 			case PARADA -> { }
+		}
+	}
+
+	private static List<ServerPlayer> participantes(MinecraftServer servidor, Situacao situacao) {
+		return servidor.getPlayerList().getPlayers().stream().filter(j -> podeJogar(j) && situacao(j) == situacao).toList();
+	}
+
+	/** O zero: decide quem acertou e prepara um buraco para cada um. Devolve a duração da onda. */
+	private static int abrirBuracos(MinecraftServer servidor) {
+		List<ServerPlayer> vivos = participantes(servidor, Situacao.JOGANDO);
+		List<ServerPlayer> certos = new ArrayList<>();
+
+		for (ServerPlayer jogador : vivos) {
+			boolean pulando = !jogador.onGround() && !jogador.isInWater() && !jogador.isInLava();
+			boolean acertou = modalidade.cumpriu(jogador, resultado)
+					|| pulando && ultimoAcerto.getOrDefault(jogador.getUUID(), Integer.MAX_VALUE) <= TOLERANCIA_PULO;
+			jogadores.put(jogador.getUUID(), acertou ? Situacao.VENCEU : Situacao.PERDEU);
+			if (acertou) certos.add(jogador);
+		}
+
+		Set<Long> protegidos = Buraco.apoios(certos);
+		int duracao = 20;
+
+		for (ServerPlayer jogador : vivos) {
+			Buraco buraco = new Buraco(jogador, Config.get().buraco_tamanho, modalidade, resultado, protegidos);
+			buracos.add(buraco);
+			duracao = Math.max(duracao, buraco.duracaoDaOnda());
+		}
+
+		return duracao;
+	}
+
+	private static void engolir(MinecraftServer servidor, int tick) {
+		for (ServerPlayer jogador : participantes(servidor, Situacao.PERDEU)) {
+			buracos.stream().filter(b -> b.mundo == jogador.level()).findFirst().ifPresent(b -> b.perseguir(jogador, tick));
+		}
+
+		for (ServerPlayer jogador : servidor.getPlayerList().getPlayers().toArray(ServerPlayer[]::new)) {
+			if (podeJogar(jogador) && jogadores.containsKey(jogador.getUUID()) && jogador.getY() < jogador.level().getMinY() - 24) matar(jogador);
 		}
 	}
 
@@ -166,38 +267,12 @@ public final class Gerenciador {
 		return jogador.isAlive() && !jogador.isSpectator();
 	}
 
-	private static void verificarVencedores(MinecraftServer servidor) {
-		for (ServerPlayer jogador : servidor.getPlayerList().getPlayers()) {
-			if (situacao(jogador) != Situacao.JOGANDO || !podeJogar(jogador) || !modalidade.cumpriu(jogador, resultado)) continue;
-
-			jogadores.put(jogador.getUUID(), Situacao.VENCEU);
-			jogador.level().sendParticles(ParticleTypes.TOTEM_OF_UNDYING, jogador.getX(), jogador.getY() + 1, jogador.getZ(),
-					60, 0.4, 0.8, 0.4, 0.4);
-			enviar(jogador);
-		}
-	}
-
-	private static void castigar(MinecraftServer servidor) {
-		for (ServerPlayer jogador : servidor.getPlayerList().getPlayers().toArray(ServerPlayer[]::new)) {
-			if (situacao(jogador) != Situacao.JOGANDO) continue;
-
-			jogadores.put(jogador.getUUID(), Situacao.PERDEU);
-			if (!podeJogar(jogador)) continue;
-
-			ServerLevel mundo = jogador.level();
-			LightningBolt raio = EntityTypes.LIGHTNING_BOLT.create(mundo, EntitySpawnReason.EVENT);
-
-			if (raio != null) {
-				raio.setVisualOnly(true); // Só luz e trovão: não queima nem quebra nada.
-				raio.setPos(jogador.getX(), jogador.getY(), jogador.getZ());
-				mundo.addFreshEntity(raio);
-			}
-
-			mundo.sendParticles(ParticleTypes.LARGE_SMOKE, jogador.getX(), jogador.getY() + 1, jogador.getZ(), 40, 0.3, 0.6, 0.3, 0.05);
-			jogador.hurtServer(mundo, new DamageSource(mundo.registryAccess().lookupOrThrow(Registries.DAMAGE_TYPE).getOrThrow(DANO)),
-					Float.MAX_VALUE);
-			if (jogador.isAlive()) jogador.kill(mundo);
-		}
+	private static void matar(ServerPlayer jogador) {
+		jogadores.put(jogador.getUUID(), Situacao.PERDEU);
+		ServerLevel mundo = jogador.level();
+		jogador.hurtServer(mundo, new DamageSource(mundo.registryAccess().lookupOrThrow(Registries.DAMAGE_TYPE).getOrThrow(DANO)),
+				Float.MAX_VALUE);
+		if (jogador.isAlive()) jogador.kill(mundo);
 	}
 
 	private static void enviar(ServerPlayer jogador) {
