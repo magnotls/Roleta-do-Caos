@@ -19,8 +19,15 @@ jobs:
         with:
           name: mod
           path: build/libs/
-      - name: Assinaturas
-        run: |
-          CP=$(find ~/.gradle .gradle -name '*.jar' \( -path '*minecraft*' -o -path '*joml*' -o -path '*brigadier*' \) | tr '\n' ':')
-          for c in net.minecraft.client.gui.GuiGraphicsExtractor net.minecraft.client.gui.screens.Screen net.minecraft.client.gui.components.AbstractWidget net.minecraft.client.resources.sounds.SimpleSoundInstance net.minecraft.client.sounds.SoundManager net.minecraft.world.level.material.MapColor net.minecraft.world.damagesource.DamageSources net.minecraft.world.entity.LightningBolt net.minecraft.client.multiplayer.ClientPacketListener net.minecraft.client.KeyMapping; do echo "## $c"; javap -cp "$CP" -protected $c; done
-          for c in net.minecraft.world.entity.Entity net.minecraft.server.level.ServerPlayer net.minecraft.server.MinecraftServer net.minecraft.commands.CommandSourceStack net.minecraft.world.level.block.state.BlockBehaviour\$BlockStateBase net.minecraft.client.Minecraft net.minecraft.server.level.ServerLevel net.minecraft.client.gui.Gui net.minecraft.client.gui.Font net.minecraft.world.entity.EntityType net.minecraft.world.entity.EntityTypes; do echo "## $c"; javap -cp "$CP" -public $c | grep -iE "ingleplayer|kill|getOnPos|StateOn|onGround|inWater|InLava|isInFluid|nameAndId|sendSystemMessage|permission|getPlayer|mapcolor|isPaused|setScreen|screen|isSpectator|addFreshEntity|sendParticles|playSound|isDeadOrDying|LIGHTNING|create\(|respawn|width\(|isAlive|level\(\)|getFluidState" ; done
+      - name: Testar as regras
+        run: ./gradlew runGameTest --stacktrace
+      - name: Testar jogando (com prints)
+        run: xvfb-run -a -s "-screen 0 1920x1200x24" ./gradlew runClientGameTest --stacktrace
+      - uses: actions/upload-artifact@v7
+        if: always()
+        with:
+          name: prints
+          path: |
+            build/run/clientGameTest/screenshots/
+            build/run/clientGameTest/logs/latest.log
+          if-no-files-found: warn

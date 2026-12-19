@@ -1,0 +1,41 @@
+package com.nasuke.roletadocaos;
+
+import net.minecraft.commands.CommandSourceStack;
+import net.minecraft.commands.Commands;
+import net.minecraft.network.chat.Component;
+import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.server.permissions.Permissions;
+
+import net.fabricmc.fabric.api.command.v2.CommandRegistrationCallback;
+
+import com.nasuke.roletadocaos.jogo.Gerenciador;
+import com.nasuke.roletadocaos.jogo.RoletaDasCores;
+
+public final class Comandos {
+	private Comandos() {
+	}
+
+	public static void registrar() {
+		CommandRegistrationCallback.EVENT.register((dispatcher, registros, ambiente) -> dispatcher.register(
+				Commands.literal("roleta").requires(Comandos::podeControlar)
+						.then(Commands.literal("cores").executes(c -> {
+							Gerenciador.iniciar(c.getSource().getServer(), RoletaDasCores.INSTANCIA);
+							c.getSource().sendSuccess(() -> Component.literal("§6[Roleta do Caos]§r Roleta das Cores ligada! §7/ Color Wheel on!"), false);
+							return 1;
+						}))
+						.then(Commands.literal("stop").executes(c -> {
+							boolean havia = Gerenciador.parar(c.getSource().getServer());
+							c.getSource().sendSuccess(() -> Component.literal("§6[Roleta do Caos]§r " + (havia
+									? "Roleta parada. §7/ Wheel stopped."
+									: "Nenhuma roleta ligada. §7/ No wheel is running.")), false);
+							return havia ? 1 : 0;
+						}))));
+	}
+
+	/** O dono do mundo sempre pode, mesmo sem cheats; em servidores, só operadores. */
+	private static boolean podeControlar(CommandSourceStack fonte) {
+		if (fonte.permissions().hasPermission(Permissions.COMMANDS_GAMEMASTER)) return true;
+		ServerPlayer jogador = fonte.getPlayer();
+		return jogador != null && fonte.getServer() != null && fonte.getServer().isSingleplayerOwner(jogador.nameAndId());
+	}
+}

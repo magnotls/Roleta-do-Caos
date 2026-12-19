@@ -1,0 +1,52 @@
+{
+	"clicar": {
+		"sounds": [
+			"roletadocaos:clicar"
+		]
+	},
+	"derrota": {
+		"sounds": [
+			"roletadocaos:derrota"
+		]
+	},
+	"girar": {
+		"sounds": [
+			"roletadocaos:girar"
+		]
+	},
+	"parar": {
+		"sounds": [
+			"roletadocaos:parar"
+		]
+	},
+	"passar": {
+		"sounds": [
+			"roletadocaos:passar"
+		]
+	},
+	"relogio": {
+		"sounds": [
+			"roletadocaos:relogio"
+		]
+	},
+	"revelar": {
+		"sounds": [
+			"roletadocaos:revelar"
+		]
+	},
+	"tique": {
+		"sounds": [
+			"roletadocaos:tique"
+		]
+	},
+	"urgente": {
+		"sounds": [
+			"roletadocaos:urgente"
+		]
+	},
+	"vitoria": {
+		"sounds": [
+			"roletadocaos:vitoria"
+		]
+	}
+}
