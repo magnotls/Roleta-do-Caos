@@ -3,7 +3,9 @@ package com.nasuke.roletadocaos.client;
 import java.util.Locale;
 
 import net.minecraft.client.DeltaTracker;
+import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
+import net.minecraft.client.gui.screens.inventory.AbstractContainerScreen;
 import net.minecraft.client.renderer.RenderPipelines;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.resources.Identifier;
@@ -15,9 +17,10 @@ import net.minecraft.world.level.block.Blocks;
 
 import com.nasuke.roletadocaos.Config;
 import com.nasuke.roletadocaos.cor.Cor;
-import com.nasuke.roletadocaos.jogo.BlocoSorteavel;
+import com.nasuke.roletadocaos.jogo.Fase;
 import com.nasuke.roletadocaos.jogo.Nivel;
 import com.nasuke.roletadocaos.jogo.Situacao;
+import com.nasuke.roletadocaos.jogo.Sorteavel;
 import com.nasuke.roletadocaos.jogo.Sorteio;
 import com.nasuke.roletadocaos.rede.EstadoPayload;
 
@@ -78,6 +81,11 @@ final class TelaDaRoleta {
 		float t = EstadoCliente.passados + parcial;
 		Cor cor = Cor.TODAS[Mth.clamp(e.resultado(), 0, 11)];
 
+		if (Tema.de(e, "crafting") && e.situacao() == Situacao.VENCEU && e.fase() != Fase.GIRO && e.fase() != Fase.REVELACAO) {
+			if (!(Minecraft.getInstance().gui.screen() instanceof AbstractContainerScreen)) vitoriaDoCrafting(g, e);
+			return;
+		}
+
 		switch (e.fase()) {
 			case GIRO -> {
 				float angulo = angulo(t / e.total());
@@ -86,17 +94,18 @@ final class TelaDaRoleta {
 				float a = Math.min(1, t / 8f);
 				if (EstadoCliente.morte()) titulo(g, "ROLETA DA MORTE", "DEATH WHEEL", 0xFF4A4A, a);
 				else if (Tema.de(e, "blocos")) titulo(g, "ROLETA DOS BLOCOS", "BLOCK WHEEL", 0x6FD3F7, a);
+				else if (Tema.de(e, "crafting")) titulo(g, "ROLETA DE CRAFTING", "CRAFTING WHEEL", 0xF2A65A, a);
 				else titulo(g, "ROLETA DAS CORES", "COLOR WHEEL", 0xFFCC33, a);
 			}
 			case REVELACAO -> {
 				roleta(g, EstadoCliente.anguloFinal, 1, true, t);
-				if (Tema.de(e, "blocos")) blocoRevelado(g, e, t);
+				if (Tema.deItens(e)) itemRevelado(g, e, t);
 				else nomeRevelado(g, cor, t);
 			}
 			case DESAFIO -> {
 				if (t < 7) roleta(g, EstadoCliente.anguloFinal, 1 - Desenho.suave(t / 7f), true, 20);
 				if (e.situacao() == Situacao.JOGANDO) {
-					if (Tema.de(e, "blocos")) procura(g, e, t);
+					if (Tema.deItens(e)) procura(g, e, t);
 					else desafio(g, e, cor, t);
 				}
 			}
@@ -182,7 +191,7 @@ final class TelaDaRoleta {
 
 		if (dinamico) {
 			Desenho.quadro(g, DiscoDinamico.DISCO, lado, angulo, 0xFFFFFFFF);
-			if (Tema.de(EstadoCliente.atual, "blocos")) icones(g, EstadoCliente.atual, lado, angulo);
+			if (Tema.deItens(EstadoCliente.atual)) icones(g, EstadoCliente.atual, lado, angulo);
 			if (revelada) Desenho.quadro(g, DiscoDinamico.SOMBRA, lado, angulo, Desenho.alfa(0xFFFFFF, Math.min(1, t / 5f) * (0.85f + 0.15f * pulso)));
 		} else {
 			Desenho.quadro(g, DISCO, lado, angulo, 0xFFFFFFFF);
@@ -219,7 +228,7 @@ final class TelaDaRoleta {
 			g.pose().rotate((float) Math.toRadians(angulo + graus + fatia.graus() / 2));
 			g.pose().translate(0, -lado * 0.295f);
 			g.pose().scale(lado * 0.135f / 16f);
-			g.fakeItem(new ItemStack(Tema.bloco(fatia.cor()).icone()), -8, -8);
+			g.fakeItem(new ItemStack(Tema.item(e, fatia.cor()).icone()), -8, -8);
 			g.pose().popMatrix();
 			graus += fatia.graus();
 		}
@@ -230,8 +239,8 @@ final class TelaDaRoleta {
 	}
 
 	/** O bloco salta do meio da roleta, com o nome, a dificuldade e o tempo. */
-	private static void blocoRevelado(GuiGraphicsExtractor g, EstadoPayload e, float t) {
-		BlocoSorteavel bloco = Tema.bloco(e.resultado());
+	private static void itemRevelado(GuiGraphicsExtractor g, EstadoPayload e, float t) {
+		Sorteavel bloco = Tema.item(e, e.resultado());
 		float u = ui(g);
 		float pop = Math.max(0.01f, Desenho.pop(t / 9f));
 		float lado = lado(g);
@@ -253,26 +262,21 @@ final class TelaDaRoleta {
 		g.pose().scale(u * pop);
 		Desenho.contornado(g, bloco.pt(), 0, -13, 2, 0xFFFFFFFF, max);
 		Desenho.contornado(g, bloco.en(), 0, 4, 0.9f, 0xFFD8D0E6, max);
-		int segundos = Math.round(segundosDe(bloco.nivel()));
+		int segundos = Math.round(segundosDe(e, bloco.nivel()));
 		String tempo = segundos >= 60 && segundos % 60 == 0 ? segundos / 60 + " MIN" : segundos + " S";
 		Desenho.contornado(g, bloco.nivel().pt + " / " + bloco.nivel().en + "  " + tempo, 0, 13, 0.85f,
 				0xFF000000 | Desenho.misturar(bloco.nivel().rgb, 0xFFFFFF, 0.3f), max);
 		g.pose().popMatrix();
 	}
 
-	private static float segundosDe(Nivel nivel) {
-		Config c = Config.get();
-
-		return (float) switch (nivel) {
-			case FACIL -> c.blocos_facil_segundos;
-			case MEDIO -> c.blocos_medio_segundos;
-			case DIFICIL -> c.blocos_dificil_segundos;
-		};
+	private static float segundosDe(EstadoPayload e, Nivel nivel) {
+		return (float) (Tema.de(e, "crafting") ? Config.get().segundosDoCrafting(nivel) : Config.get().segundosDosBlocos(nivel));
 	}
 
 	/** Durante a procura: só o bloco com o tempo. O nome aparece no começo e some. */
 	private static void procura(GuiGraphicsExtractor g, EstadoPayload e, float t) {
-		BlocoSorteavel bloco = Tema.bloco(e.resultado());
+		Sorteavel bloco = Tema.item(e, e.resultado());
+		if (Minecraft.getInstance().gui.screen() instanceof AbstractContainerScreen) return; // Vai por cima da tela aberta.
 		float restam = Math.max(0, e.total() - t);
 		int segundos = Mth.ceil(restam / 20f);
 		boolean urgente = segundos <= 5;
@@ -304,6 +308,33 @@ final class TelaDaRoleta {
 		}
 
 		g.pose().popMatrix();
+	}
+
+	/** Inventário, baú ou bancada aberta: mostra o item e o tempo em uma linha no alto, e a vitória por cima. */
+	static void sobreInventario(GuiGraphicsExtractor g) {
+		EstadoPayload e = EstadoCliente.atual;
+		if (!Tema.deItens(e)) return;
+		vitoriaDoCrafting(g, e);
+		if (e.fase() != Fase.DESAFIO || e.situacao() != Situacao.JOGANDO) return;
+
+		int segundos = Mth.ceil(Math.max(0, e.total() - EstadoCliente.passados) / 20f);
+		float u = ui(g);
+		g.pose().pushMatrix();
+		g.pose().translate(g.guiWidth() / 2f, 4 * u);
+		g.pose().scale(u);
+		g.pose().pushMatrix();
+		g.pose().translate(-18, 13);
+		g.pose().scale(1.5f);
+		g.fakeItem(new ItemStack(Tema.item(e, e.resultado()).icone()), -8, -8);
+		g.pose().popMatrix();
+		Desenho.contornado(g, minutos(segundos), 18, 5, 1.8f, segundos <= 5 ? 0xFFFF5050 : 0xFFFFFFFF, 44);
+		g.pose().popMatrix();
+	}
+
+	/** Na Roleta de Crafting a vitória vem na hora em que o item fica pronto. */
+	private static void vitoriaDoCrafting(GuiGraphicsExtractor g, EstadoPayload e) {
+		if (!Tema.de(e, "crafting") || e.situacao() != Situacao.VENCEU) return;
+		if (e.fase() == Fase.DESAFIO || e.fase() == Fase.INTERVALO) vitoria(g, "CONSEGUIU!", "YOU MADE IT!", EstadoCliente.desdeSituacao, e.rodada());
 	}
 
 	private static void titulo(GuiGraphicsExtractor g, String pt, String en, int rgb, float a) {

@@ -18,7 +18,7 @@ import net.minecraft.world.level.block.state.BlockState;
  * @param icone  bloco mostrado na roleta
  * @param aceita quais blocos do mundo valem; "tronco", por exemplo, aceita o de qualquer árvore
  */
-public record BlocoSorteavel(String pt, String en, Nivel nivel, Block icone, Predicate<BlockState> aceita) {
+public record BlocoSorteavel(String pt, String en, Nivel nivel, Block icone, Predicate<BlockState> aceita) implements Sorteavel {
 	public static final List<BlocoSorteavel> TODOS = new ArrayList<>();
 
 	private static void um(Nivel nivel, String pt, String en, Block... blocos) {

@@ -97,6 +97,29 @@ public class CoresGameTest {
 		h.succeed();
 	}
 
+	/** Todo item da Roleta de Crafting existe e tem receita de bancada. */
+	@GameTest
+	public void itensTemReceita(GameTestHelper h) {
+		java.util.Set<net.minecraft.world.item.Item> fabricaveis = new java.util.HashSet<>();
+		var contexto = net.minecraft.world.item.crafting.display.SlotDisplayContext.fromLevel(h.getLevel());
+
+		for (var receita : h.getLevel().getServer().getRecipeManager().getRecipes()) {
+			if (!(receita.value() instanceof net.minecraft.world.item.crafting.CraftingRecipe)) continue;
+			for (var tela : receita.value().display()) fabricaveis.add(tela.result().resolveForFirstStack(contexto).getItem());
+		}
+
+		java.util.Set<String> nomes = new java.util.HashSet<>();
+
+		for (var item : com.nasuke.roletadocaos.jogo.ItemSorteavel.TODOS) {
+			h.assertTrue(item.icone() != net.minecraft.world.item.Items.AIR, item.pt() + " não existe");
+			h.assertTrue(item.itens().contains(item.icone()), item.pt() + " não aceita o próprio ícone");
+			h.assertTrue(item.itens().stream().anyMatch(fabricaveis::contains), item.pt() + " não tem receita");
+			h.assertTrue(nomes.add(item.pt()), item.pt() + " está repetido");
+		}
+
+		h.succeed();
+	}
+
 	@GameTest
 	public void sorteioUniforme(GameTestHelper h) {
 		int[] vezes = new int[12];

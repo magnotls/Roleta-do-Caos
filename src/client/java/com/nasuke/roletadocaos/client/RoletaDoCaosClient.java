@@ -4,6 +4,7 @@ import com.mojang.blaze3d.platform.InputConstants;
 
 import net.minecraft.client.KeyMapping;
 import net.minecraft.client.gui.screens.DeathScreen;
+import net.minecraft.client.gui.screens.inventory.AbstractContainerScreen;
 
 import net.fabricmc.api.ClientModInitializer;
 import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientTickEvents;
@@ -31,6 +32,7 @@ public class RoletaDoCaosClient implements ClientModInitializer {
 
 		ScreenEvents.AFTER_INIT.register((cliente, tela, largura, altura) -> {
 			if (tela instanceof DeathScreen) ScreenEvents.afterExtract(tela).register((t, g, x, y, parcial) -> TelaDaRoleta.carimboDeMorte(g));
+			if (tela instanceof AbstractContainerScreen) ScreenEvents.afterExtract(tela).register((t, g, x, y, parcial) -> TelaDaRoleta.sobreInventario(g));
 		});
 
 		ClientTickEvents.END_CLIENT_TICK.register(cliente -> {

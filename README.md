@@ -5,7 +5,7 @@ Mod de Minecraft Java de desafios sorteados em uma roleta. **Perdeu, morreu.**
 ## Instalar
 
 1. Instale o [Fabric Loader](https://fabricmc.net/use/installer/) para o Minecraft **26.3**.
-2. Coloque na pasta `mods`: a **Fabric API** para 26.3 e o `roleta-do-caos-0.6.0.jar`.
+2. Coloque na pasta `mods`: a **Fabric API** para 26.3 e o `roleta-do-caos-0.7.0.jar`.
 3. Abra o jogo pelo perfil do Fabric.
 
 O `.jar` do último teste fica na ramificação [`resultados`](../../tree/resultados).
@@ -19,6 +19,7 @@ Em servidor, o mod precisa estar no servidor e em cada jogador.
 | Ligar a Roleta das Cores | menu ou `/roleta cores` |
 | Ligar a Roleta da Morte | menu ou `/roleta morte` |
 | Ligar a Roleta dos Blocos | menu ou `/roleta blocos` |
+| Ligar a Roleta de Crafting | menu ou `/roleta crafting` |
 | Parar tudo | menu ou `/roleta stop` |
 | Mudar o tamanho do buraco | `/roleta tamanho 25` (de 4 a 48 blocos) |
 
@@ -56,6 +57,14 @@ fabricar ou tirar da mochila e colocar no chão. Em 70% dos giros, a roleta deix
 - "Tronco", "folhas", "tábuas" e "lã" aceitam qualquer tipo. Os minérios aceitam a versão de ardósia.
 - A lista fica em `jogo/BlocoSorteavel.java`, uma linha por bloco.
 
+**Roleta de Crafting:** sorteia um entre 10 itens para fabricar, em 1, 4 ou 10 minutos conforme a dificuldade. Ganha na
+hora em que fabrica. Já ter o item não vale: precisa fabricar outro. No zero, para quem não conseguiu, some tudo.
+
+- A lista fica em `jogo/ItemSorteavel.java`, uma linha por item.
+
+**Em todas:** enquanto uma roleta está ligada, é sempre meio-dia, não chove e todos enxergam no escuro, sem partículas
+nem ícone na tela.
+
 ## Configurar
 
 `config/roletadocaos.json` (reinicie o jogo depois de mudar):
@@ -70,7 +79,10 @@ fabricar ou tirar da mochila e colocar no chão. Em 70% dos giros, a roleta deix
 | `morte_intervalo_segundos` | 15 | Roleta da Morte: descanso entre uma cor e outra |
 | `morte_mostrar_aviso` | false | Roleta da Morte: mostra a cor e o cronômetro durante a proibição |
 | `blocos_facil_segundos`, `blocos_medio_segundos`, `blocos_dificil_segundos` | 30, 120, 300 | Roleta dos Blocos: tempo de cada dificuldade |
-| `blocos_evitar_mochila` | 0.7 | Roleta dos Blocos: chance de deixar de fora o que você já tem |
+| `blocos_evitar_mochila` | 0.7 | Blocos e Crafting: chance de deixar de fora o que você já tem |
+| `crafting_facil_segundos`, `crafting_medio_segundos`, `crafting_dificil_segundos` | 60, 240, 600 | Roleta de Crafting: tempo de cada dificuldade |
+| `sempre_dia` | true | meio-dia e sem chuva enquanto uma roleta está ligada |
+| `visao_noturna` | true | enxergar no escuro enquanto uma roleta está ligada |
 | `buraco_segundos` | 10 | quanto tempo o buraco fica aberto |
 | `intervalo_segundos` | 3 | pausa antes do próximo giro |
 | `buraco_tamanho` | 25 | lado da área que some, em blocos (4 a 48) |
@@ -86,7 +98,3 @@ fabricar ou tirar da mochila e colocar no chão. Em 70% dos giros, a roleta deix
 - O servidor sorteia e o cliente só anima, então todos veem o mesmo resultado.
 - `ferramentas/` recria as texturas e os sons, todos originais.
 - Cada envio ao GitHub compila, testa as regras e joga uma partida automática com prints.
-
-## Falta fazer
-
-Roleta de Crafting.

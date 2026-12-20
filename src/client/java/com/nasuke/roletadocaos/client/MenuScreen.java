@@ -13,7 +13,7 @@ import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
 
-/** Menu das roletas (tecla R). As que ainda não existem aparecem apagadas. */
+/** Menu das roletas (tecla R). */
 public class MenuScreen extends Screen {
 	public MenuScreen() {
 		super(Component.literal("Roleta do Caos"));
@@ -28,7 +28,7 @@ public class MenuScreen extends Screen {
 		addRenderableWidget(new Cartao(x, y, l, a, "CORES", "COLORS", "Ache a cor e pise nela", null, "roleta cores"));
 		addRenderableWidget(new Cartao(x + l + 8, y, l, a, "MORTE", "DEATH", "Não toque na cor", Items.WITHER_SKELETON_SKULL, "roleta morte"));
 		addRenderableWidget(new Cartao(x, y + a + 8, l, a, "BLOCOS", "BLOCKS", "Ache o bloco e pise nele", Items.GRASS_BLOCK, "roleta blocos"));
-		addRenderableWidget(new Cartao(x + l + 8, y + a + 8, l, a, "FABRICAR", "CRAFTING", "Fabrique o item a tempo", Items.CRAFTING_TABLE, null));
+		addRenderableWidget(new Cartao(x + l + 8, y + a + 8, l, a, "FABRICAR", "CRAFTING", "Fabrique o item a tempo", Items.CRAFTING_TABLE, "roleta crafting"));
 		addRenderableWidget(new Cartao(width / 2 - 70, y + 2 * a + 18, 140, 22, "PARAR / STOP", null, null, null, "roleta stop"));
 	}
 

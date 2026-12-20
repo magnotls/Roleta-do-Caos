@@ -11,6 +11,8 @@ import com.google.gson.JsonParseException;
 
 import net.fabricmc.loader.api.FabricLoader;
 
+import com.nasuke.roletadocaos.jogo.Nivel;
+
 /** Ajustes em config/roletadocaos.json. Tempos em segundos, volumes de 0 a 1. */
 public class Config {
 	private static final Gson GSON = new GsonBuilder().setPrettyPrinting().create();
@@ -35,7 +37,15 @@ public class Config {
 	public double blocos_facil_segundos = 30;
 	public double blocos_medio_segundos = 120;
 	public double blocos_dificil_segundos = 300;
-	/** Roleta dos Blocos: chance (0 a 1) de um giro deixar de fora o que já está na mochila. */
+	/** Roleta de Crafting: tempo de cada dificuldade. */
+	public double crafting_facil_segundos = 60;
+	public double crafting_medio_segundos = 240;
+	public double crafting_dificil_segundos = 600;
+	/** Enquanto uma roleta está ligada: sempre meio-dia e sem chuva. */
+	public boolean sempre_dia = true;
+	/** Enquanto uma roleta está ligada: todos enxergam no escuro. */
+	public boolean visao_noturna = true;
+	/** Roletas de Blocos e de Crafting: chance (0 a 1) de um giro deixar de fora o que já está na mochila. */
 	public double blocos_evitar_mochila = 0.7;
 	/** Lado do quadrado que some em volta de cada jogador, em blocos. 16 = uma chunk, 32 = quatro chunks. */
 	public int buraco_tamanho = 25;
@@ -93,6 +103,22 @@ public class Config {
 		}
 	}
 
+	public double segundosDosBlocos(Nivel nivel) {
+		return switch (nivel) {
+			case FACIL -> blocos_facil_segundos;
+			case MEDIO -> blocos_medio_segundos;
+			case DIFICIL -> blocos_dificil_segundos;
+		};
+	}
+
+	public double segundosDoCrafting(Nivel nivel) {
+		return switch (nivel) {
+			case FACIL -> crafting_facil_segundos;
+			case MEDIO -> crafting_medio_segundos;
+			case DIFICIL -> crafting_dificil_segundos;
+		};
+	}
+
 	private void atualizarDaPrimeiraVersao() {
 		if (cores_desafio_segundos == 30) cores_desafio_segundos = 15;
 		if (intervalo_segundos == 5) intervalo_segundos = 3;
@@ -108,6 +134,9 @@ public class Config {
 		blocos_facil_segundos = Math.clamp(blocos_facil_segundos, 3, 3600);
 		blocos_medio_segundos = Math.clamp(blocos_medio_segundos, 3, 3600);
 		blocos_dificil_segundos = Math.clamp(blocos_dificil_segundos, 3, 3600);
+		crafting_facil_segundos = Math.clamp(crafting_facil_segundos, 3, 7200);
+		crafting_medio_segundos = Math.clamp(crafting_medio_segundos, 3, 7200);
+		crafting_dificil_segundos = Math.clamp(crafting_dificil_segundos, 3, 7200);
 		blocos_evitar_mochila = Math.clamp(blocos_evitar_mochila, 0, 1);
 		buraco_segundos = Math.clamp(buraco_segundos, 1, 300);
 		buraco_tamanho = Math.clamp(buraco_tamanho, 4, 48);

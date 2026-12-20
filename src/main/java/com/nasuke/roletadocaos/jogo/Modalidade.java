@@ -33,6 +33,15 @@ public interface Modalidade {
 		return true;
 	}
 
+	/** Chamado quando o tempo do desafio começa a contar. */
+	default void valendo(List<ServerPlayer> jogadores, int resultado) {
+	}
+
+	/** Verdadeiro quando cumprir o desafio já encerra a rodada do jogador, sem esperar o zero. */
+	default boolean venceNaHora() {
+		return false;
+	}
+
 	/** Verdadeiro para os blocos que a onda deixa no lugar. */
 	default boolean fica(BlockState bloco, BlockGetter mundo, BlockPos pos, int resultado) {
 		return true;

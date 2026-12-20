@@ -71,8 +71,12 @@ public final class Gerenciador {
 
 	public static void registrar() {
 		ServerTickEvents.END_SERVER_TICK.register(Gerenciador::tick);
-		ServerLifecycleEvents.SERVER_STOPPING.register(servidor -> limpar());
-		ServerPlayConnectionEvents.JOIN.register((conexao, envio, servidor) -> enviar(conexao.player));
+		ServerLifecycleEvents.SERVER_STOPPING.register(Gerenciador::limpar);
+		ServerPlayConnectionEvents.JOIN.register((conexao, envio, servidor) -> {
+			// Sobra de uma partida que não terminou direito.
+			if (modalidade == null) Ambiente.desfazer(conexao.player);
+			enviar(conexao.player);
+		});
 		ServerPlayConnectionEvents.DISCONNECT.register((conexao, servidor) -> jogadores.remove(conexao.player.getUUID()));
 		ServerLivingEntityEvents.AFTER_DEATH.register((entidade, fonte) -> {
 			// Qualquer morte no meio da rodada é derrota, até a de quem escorregou da ilha.
@@ -112,21 +116,23 @@ public final class Gerenciador {
 	}
 
 	public static void iniciar(MinecraftServer servidor, Modalidade nova) {
-		limpar();
+		limpar(servidor);
 		modalidade = nova;
 		modalidade.comecar();
+		Ambiente.aplicar(servidor);
 		mudarFase(servidor, Fase.INTERVALO, 1);
 	}
 
 	/** @return falso se não havia roleta ativa */
 	public static boolean parar(MinecraftServer servidor) {
 		boolean havia = modalidade != null;
-		limpar();
+		limpar(servidor);
 		servidor.getPlayerList().getPlayers().forEach(Gerenciador::enviar);
 		return havia;
 	}
 
-	private static void limpar() {
+	private static void limpar(MinecraftServer servidor) {
+		servidor.getPlayerList().getPlayers().forEach(Ambiente::desfazer);
 		buracos.forEach(Buraco::devolverTudo);
 		buracos.clear();
 		ultimoAcerto.clear();
@@ -159,6 +165,7 @@ public final class Gerenciador {
 
 	private static void tick(MinecraftServer servidor) {
 		if (modalidade == null) return;
+		Ambiente.tick(servidor);
 
 		if (fase == Fase.INTERVALO && servidor.getPlayerList().getPlayers().stream().noneMatch(Gerenciador::podeJogar)) {
 			// Todo mundo na tela de morte: espera renascer e dá um respiro antes do próximo giro.
@@ -180,7 +187,14 @@ public final class Gerenciador {
 				}
 
 				for (ServerPlayer jogador : vivos) {
-					if (modalidade.cumpriu(jogador, resultado)) ultimoAcerto.put(jogador.getUUID(), restam);
+					if (!modalidade.cumpriu(jogador, resultado)) continue;
+					ultimoAcerto.put(jogador.getUUID(), restam);
+					if (modalidade.venceNaHora()) mudarSituacao(jogador, Situacao.VENCEU);
+				}
+
+				if (participantes(servidor, Situacao.JOGANDO).isEmpty()) {
+					mudarFase(servidor, Fase.INTERVALO, modalidade.ticksDoIntervalo());
+					return;
 				}
 
 				if (restam > 0 && restam % 20 == 0) servidor.getPlayerList().getPlayers().forEach(Gerenciador::enviar);
@@ -241,7 +255,10 @@ public final class Gerenciador {
 			case GIRO -> mudarFase(servidor, Fase.REVELACAO, Config.ticks(config.revelacao_segundos));
 			case REVELACAO -> {
 				if (modalidade.proibida()) mudarFase(servidor, Fase.PREPARO, Config.ticks(config.morte_preparo_segundos));
-				else mudarFase(servidor, Fase.DESAFIO, modalidade.ticksDoDesafio(resultado));
+				else {
+					modalidade.valendo(participantes(servidor, Situacao.JOGANDO), resultado);
+					mudarFase(servidor, Fase.DESAFIO, modalidade.ticksDoDesafio(resultado));
+				}
 			}
 			case PREPARO -> mudarFase(servidor, Fase.PROIBIDO, modalidade.ticksDoDesafio(resultado));
 			case PROIBIDO -> {
@@ -271,7 +288,7 @@ public final class Gerenciador {
 	/** O zero: decide quem acertou e prepara um buraco para cada um. Devolve a duração da onda. */
 	private static int abrirBuracos(MinecraftServer servidor) {
 		List<ServerPlayer> vivos = participantes(servidor, Situacao.JOGANDO);
-		List<ServerPlayer> certos = new ArrayList<>();
+		List<ServerPlayer> certos = new ArrayList<>(participantes(servidor, Situacao.VENCEU));
 
 		for (ServerPlayer jogador : vivos) {
 			boolean pulando = !jogador.onGround() && !jogador.isInWater() && !jogador.isInLava();
@@ -279,6 +296,7 @@ public final class Gerenciador {
 					|| pulando && ultimoAcerto.getOrDefault(jogador.getUUID(), Integer.MAX_VALUE) <= TOLERANCIA_PULO;
 			jogadores.put(jogador.getUUID(), acertou ? Situacao.VENCEU : Situacao.PERDEU);
 			if (acertou) certos.add(jogador);
+			else jogador.closeContainer(); // Nada de baú ou bancada aberta na frente da queda.
 		}
 
 		Set<Long> protegidos = Buraco.apoios(certos);
@@ -301,7 +319,7 @@ public final class Gerenciador {
 
 		for (ServerPlayer jogador : participantes(servidor, Situacao.PERDEU)) {
 			// Só vale depois de firmar os pés: o dano da queda chega um tique depois do toque.
-			int firme = modalidade.cumpriu(jogador, resultado) ? pousados.merge(jogador.getUUID(), 1, Integer::sum) : 0;
+			int firme = !modalidade.venceNaHora() && modalidade.cumpriu(jogador, resultado) ? pousados.merge(jogador.getUUID(), 1, Integer::sum) : 0;
 			if (firme == 0) pousados.remove(jogador.getUUID());
 			if (firme >= TICKS_PARA_FIRMAR) mudarSituacao(jogador, Situacao.QUASE);
 		}

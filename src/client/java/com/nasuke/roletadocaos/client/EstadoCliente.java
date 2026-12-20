@@ -39,6 +39,7 @@ final class EstadoCliente {
 
 		if (antes == null || antes.situacao() != novo.situacao() || antes.rodada() != novo.rodada()) {
 			desdeSituacao = 0;
+			if (novo.situacao() == Situacao.VENCEU && Tema.de(novo, "crafting")) Sons.VITORIA.tocar();
 			if (novo.situacao() == Situacao.QUASE) Sons.REVELAR.tocar(1.25f, 1);
 			if (novo.situacao() == Situacao.ESMAGADO || novo.situacao() == Situacao.TOCOU) Sons.DERROTA.tocar(0.8f, 1);
 		}
@@ -63,7 +64,7 @@ final class EstadoCliente {
 				if (novo.situacao() == Situacao.PERDEU) Sons.DERROTA.tocar();
 			}
 			case ABERTO -> {
-				if (novo.situacao() == Situacao.VENCEU) Sons.VITORIA.tocar();
+				if (novo.situacao() == Situacao.VENCEU && !Tema.de(novo, "crafting")) Sons.VITORIA.tocar();
 			}
 			case VOLTA -> Sons.VOLTAR.tocar();
 			case INTERVALO -> {
