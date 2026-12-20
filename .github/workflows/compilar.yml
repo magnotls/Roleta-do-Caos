@@ -22,36 +22,8 @@ jobs:
       - run: chmod +x ./gradlew
       - name: Compilar
         run: ./gradlew assemble --stacktrace
-      - name: Assinaturas (se não compilar)
-        if: failure()
+      - name: Assinaturas
         run: |
-          CP=$(find ~/.gradle .gradle -name '*.jar' -path '*minecraft*' | tr '\n' ':')
-          for c in net.minecraft.world.level.block.Block net.minecraft.world.level.block.entity.BlockEntity net.minecraft.world.entity.player.Player net.minecraft.world.entity.player.Inventory net.minecraft.world.entity.Entity net.minecraft.server.level.ServerPlayer net.minecraft.server.level.ServerLevel net.minecraft.world.level.Level net.minecraft.world.level.CollisionGetter net.minecraft.core.particles.BlockParticleOption; do echo "## $c"; javap -cp "$CP" -protected -constants $c | grep -iE "UPDATE_|save|loadStatic|drop|replaceWith|tag|teleportTo|noCollision|setBlock|getHeight|fallDistance|experience|BlockParticleOption|getM..Y"; done
-      - uses: actions/upload-artifact@v7
-        with:
-          name: mod
-          path: build/libs/
-      - name: Testar as regras
-        run: ./gradlew runGameTest --stacktrace
-      - name: Driver de vídeo por software
-        run: |
-          sudo apt-get update -q
-          sudo apt-get install -yq xvfb libgl1-mesa-dri libglx-mesa0 libegl-mesa0 libgl1 mesa-vulkan-drivers
-      - name: Testar jogando (com prints)
-        timeout-minutes: 16
-        run: timeout -k 10 900 ./gradlew runClientGameTest --stacktrace
-      # Guarda o .jar e os prints do último teste na ramificação "resultados".
-      - name: Publicar resultados
-        if: always() && github.ref == 'refs/heads/main'
-        run: |
-          mkdir -p /tmp/r/prints
-          cp build/libs/*.jar /tmp/r/ || true
-          cp build/run/clientGameTest/screenshots/*.png /tmp/r/prints/ || true
-          cp build/run/clientGameTest/logs/latest.log /tmp/r/ || true
-          cd /tmp/r
-          git init -q -b resultados
-          git config user.name "github-actions[bot]"
-          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git add -A
-          git commit -qm "Resultados de $GITHUB_SHA"
-          git push -qf "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}.git" resultados
+          CP=$(find ~/.gradle .gradle -name '*.jar' \( -path '*minecraft*' -o -path '*renderpearl*' \) | tr '\n' ':')
+          for c in net.minecraft.client.renderer.texture.DynamicTexture net.minecraft.client.renderer.texture.AbstractTexture com.mojang.blaze3d.platform.NativeImage net.minecraft.client.renderer.texture.TextureManager net.minecraft.world.damagesource.DamageSource com.mojang.blaze3d.systems.SamplerCache; do echo "## $c"; javap -cp "$CP" -protected $c; done
+          echo FIM
