@@ -5,7 +5,7 @@ Mod de Minecraft Java de desafios sorteados em uma roleta. **Perdeu, morreu.**
 ## Instalar
 
 1. Instale o [Fabric Loader](https://fabricmc.net/use/installer/) para o Minecraft **26.3**.
-2. Coloque na pasta `mods`: a **Fabric API** para 26.3 e o `roleta-do-caos-0.5.0.jar`.
+2. Coloque na pasta `mods`: a **Fabric API** para 26.3 e o `roleta-do-caos-0.5.1.jar`.
 3. Abra o jogo pelo perfil do Fabric.
 
 O `.jar` do último teste fica na ramificação [`resultados`](../../tree/resultados).
@@ -60,6 +60,7 @@ morreu. Sobreviveu? Descansa 15 segundos e a roleta gira de novo, sem repetir co
 | `morte_preparo_segundos` | 5 | Roleta da Morte: tempo para sair de cima da cor |
 | `morte_segundos` | 60 | Roleta da Morte: quanto tempo a cor fica proibida |
 | `morte_intervalo_segundos` | 15 | Roleta da Morte: descanso entre uma cor e outra |
+| `morte_mostrar_aviso` | false | Roleta da Morte: mostra a cor e o cronômetro durante a proibição |
 | `buraco_segundos` | 10 | quanto tempo o buraco fica aberto |
 | `intervalo_segundos` | 3 | pausa antes do próximo giro |
 | `buraco_tamanho` | 25 | lado da área que some, em blocos (4 a 48) |

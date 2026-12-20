@@ -276,23 +276,27 @@ final class TelaDaRoleta {
 		g.pose().popMatrix();
 	}
 
-	/** Enquanto a cor está proibida: pequeno e no alto, para a gameplay aparecer. */
+	/** Enquanto a cor está proibida a tela fica limpa, só com o "VALENDO!" no começo. O aviso fixo é opcional. */
 	private static void proibido(GuiGraphicsExtractor g, EstadoPayload e, Cor cor, float t) {
-		blocoDoTempo(g, e, cor, t + 100, 0xFFFF3B3B, 1);
-		float u = ui(g);
-		float max = faixa(g) / u * 0.92f;
-		g.pose().pushMatrix();
-		g.pose().translate(g.guiWidth() / 2f, u * 9);
-		g.pose().scale(u);
-		Desenho.contornado(g, "NÃO TOQUE NO", 0, 46, 0.9f, 0xFFFF5A5A, max);
-		nome(g, cor, 56, 1.5f);
-		g.pose().popMatrix();
+		boolean aviso = Config.get().morte_mostrar_aviso;
+
+		if (aviso) {
+			blocoDoTempo(g, e, cor, t + 100, 0xFFFF3B3B, 1);
+			float u = ui(g);
+			float max = faixa(g) / u * 0.92f;
+			g.pose().pushMatrix();
+			g.pose().translate(g.guiWidth() / 2f, u * 9);
+			g.pose().scale(u);
+			Desenho.contornado(g, "NÃO TOQUE NO", 0, 46, 0.9f, 0xFFFF5A5A, max);
+			nome(g, cor, 56, 1.5f);
+			g.pose().popMatrix();
+		}
 
 		if (t < 24) {
 			float a = Math.min(1, (24 - t) / 8f);
 			bordaVermelha(g, 0.5f * a);
 			g.pose().pushMatrix();
-			g.pose().translate(0, g.guiHeight() * 0.22f);
+			g.pose().translate(0, aviso ? g.guiHeight() * 0.22f : 0);
 			cartaz(g, "VALENDO!", "GO!", 0xFF4A4A, a, Math.max(0.01f, Desenho.pop((t + 1) / 7f)), 0, 0);
 			g.pose().popMatrix();
 		}

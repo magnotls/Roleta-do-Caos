@@ -29,6 +29,8 @@ public class Config {
 	/** Roleta da Morte: por quanto tempo a cor fica proibida. */
 	public double morte_segundos = 60;
 	public double morte_intervalo_segundos = 15;
+	/** Roleta da Morte: mantém a cor e o cronômetro na tela enquanto ela está proibida. */
+	public boolean morte_mostrar_aviso = false;
 	/** Lado do quadrado que some em volta de cada jogador, em blocos. 16 = uma chunk, 32 = quatro chunks. */
 	public int buraco_tamanho = 25;
 	/** Quem cai no buraco renasce com os itens e a experiência. */
