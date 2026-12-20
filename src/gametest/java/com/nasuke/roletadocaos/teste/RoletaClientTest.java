@@ -74,6 +74,8 @@ public class RoletaClientTest implements FabricClientGameTest {
 				m.setBlockAndUpdate(p.below(), Blocks.REDSTONE_BLOCK.defaultBlockState());
 				m.setBlockAndUpdate(p.offset(3, 0, 0), Blocks.CHEST.defaultBlockState());
 				((Container) m.getBlockEntity(p.offset(3, 0, 0))).setItem(5, new ItemStack(Items.DIAMOND, 7));
+				// Chão maciço, mesmo que o jogador tenha nascido em cima de uma árvore.
+				BlockPos.betweenClosed(p.offset(-2, -8, -2), p.offset(2, -2, 2)).forEach(b -> m.setBlockAndUpdate(b, Blocks.STONE.defaultBlockState()));
 				// Um pouco de diorito lá embaixo, para o branco ter onde cair.
 				BlockPos.betweenClosed(p.offset(-2, -9, -2), p.offset(2, -9, 2)).forEach(b -> m.setBlockAndUpdate(b, Blocks.DIORITE.defaultBlockState()));
 				// Um de cada lado: o vermelho tem de ficar, o amarelo tem de sumir.

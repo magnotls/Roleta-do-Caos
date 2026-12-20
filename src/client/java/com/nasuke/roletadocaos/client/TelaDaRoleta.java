@@ -251,10 +251,11 @@ final class TelaDaRoleta {
 		g.pose().pushMatrix();
 		g.pose().translate(g.guiWidth() / 2f, centroDaRoleta(g) + lado / 2 + 17 * u);
 		g.pose().scale(u * pop);
-		Desenho.contornado(g, bloco.pt(), 0, -12, 2.2f, 0xFFFFFFFF, max);
-		Desenho.contornado(g, bloco.en(), 0, 8, 1, 0xFFD8D0E6, max);
-		String tempo = minutos(Math.round(segundosDe(bloco.nivel())));
-		Desenho.contornado(g, bloco.nivel().pt + " / " + bloco.nivel().en + "  " + tempo, 0, 19, 0.9f,
+		Desenho.contornado(g, bloco.pt(), 0, -13, 2, 0xFFFFFFFF, max);
+		Desenho.contornado(g, bloco.en(), 0, 4, 0.9f, 0xFFD8D0E6, max);
+		int segundos = Math.round(segundosDe(bloco.nivel()));
+		String tempo = segundos >= 60 && segundos % 60 == 0 ? segundos / 60 + " MIN" : segundos + " S";
+		Desenho.contornado(g, bloco.nivel().pt + " / " + bloco.nivel().en + "  " + tempo, 0, 13, 0.85f,
 				0xFF000000 | Desenho.misturar(bloco.nivel().rgb, 0xFFFFFF, 0.3f), max);
 		g.pose().popMatrix();
 	}
