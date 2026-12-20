@@ -127,6 +127,18 @@ public class MorteClientTest implements FabricClientGameTest {
 			c.getInput().resizeWindow(1280, 720);
 			c.waitTicks(20);
 
+			// Um lago por perto tem de entrar na roleta
+			volta(s, p);
+			s.runOnServer(x -> BlockPos.betweenClosed(p.offset(-14, -9, 5), p.offset(-5, -9, 14)).forEach(b -> {
+				for (int y = 0; y < 14; y++) x.overworld().setBlock(b.above(y), (y == 0 ? Blocks.WATER : Blocks.AIR).defaultBlockState(), Block.UPDATE_CLIENTS | Block.UPDATE_KNOWN_SHAPE);
+			}));
+			exigir(s.computeOnServer(x -> {
+				RoletaDaMorte.INSTANCIA.comecar();
+				Sorteio g = RoletaDaMorte.INSTANCIA.sortear(java.util.List.of(jogador(x)), net.minecraft.util.RandomSource.create(1), -1);
+				mostrar(g);
+				return g.fatias().stream().anyMatch(f -> f.cor() == Cor.AZUL.ordinal());
+			}), "a água não entrou na roleta");
+
 			// 4. Muitos giros seguidos: cada cor só volta depois que as outras acabam, e nunca em sequência
 			volta(s, p);
 			c.waitTicks(5);

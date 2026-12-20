@@ -292,7 +292,7 @@ final class TelaDaRoleta {
 			float a = Math.min(1, (24 - t) / 8f);
 			bordaVermelha(g, 0.5f * a);
 			g.pose().pushMatrix();
-			g.pose().translate(0, g.guiHeight() * 0.13f);
+			g.pose().translate(0, g.guiHeight() * 0.22f);
 			cartaz(g, "VALENDO!", "GO!", 0xFF4A4A, a, Math.max(0.01f, Desenho.pop((t + 1) / 7f)), 0, 0);
 			g.pose().popMatrix();
 		}

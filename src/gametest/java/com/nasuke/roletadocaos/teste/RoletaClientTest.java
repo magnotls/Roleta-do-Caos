@@ -31,7 +31,7 @@ import com.nasuke.roletadocaos.jogo.Situacao;
 /** Joga em um mundo com terreno de verdade: vence, cai, para no meio e fecha o mundo com o buraco aberto. */
 @SuppressWarnings("UnstableApiUsage")
 public class RoletaClientTest implements FabricClientGameTest {
-	private static final int RAIO = 24;
+	private static final int RAIO = 20;
 	private static long inicioDoTick;
 	private static final Map<Fase, long[]> tempos = new HashMap<>();
 

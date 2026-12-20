@@ -31,7 +31,7 @@ public final class RoletaDaMorte implements Modalidade {
 
 	private static final float CHANCE_DA_MAIS_COMUM = 0.55f;
 	private static final int RAIO = 20;
-	private static final int ABAIXO = 6;
+	private static final int ABAIXO = 12;
 	private static final int ACIMA = 12;
 	/** Com menos blocos à vista do que isso, a cor não ameaça ninguém e fica de fora. */
 	private static final int MINIMO_DE_BLOCOS = 12;
@@ -179,7 +179,8 @@ public final class RoletaDaMorte implements Modalidade {
 					if (estado.isAir()) continue;
 
 					for (Direction lado : Direction.values()) {
-						if (mundo.getBlockState(vizinho.setWithOffset(pos, lado)).canOcclude()) continue;
+						BlockState aoLado = mundo.getBlockState(vizinho.setWithOffset(pos, lado));
+						if (aoLado.canOcclude() || aoLado.is(estado.getBlock())) continue;
 						for (Cor cor : ClassificadorDeCores.doBloco(estado, mundo, pos)) contagem[cor.ordinal()]++;
 						break;
 					}
