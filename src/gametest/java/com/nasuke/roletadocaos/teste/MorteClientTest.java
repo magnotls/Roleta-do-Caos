@@ -77,7 +77,22 @@ public class MorteClientTest implements FabricClientGameTest {
 			for (Sorteio.Fatia f : giro.fatias()) soma += f.graus();
 			exigir(Math.abs(soma - 360) < 0.1, "as fatias não fecham o círculo: " + soma);
 			exigir(giro.fatias().stream().anyMatch(f -> f.cor() == Cor.VERDE.ordinal() && Math.abs(f.graus() - 198) < 1), "verde não tem 55%");
-			exigir(giro.fatias().stream().noneMatch(f -> f.cor() == Cor.ROXO.ordinal()), "roxo apareceu sem existir por perto");
+			// Confere por fora: cada cor da roleta tem mesmo um bloco por perto
+			String falsas = s.computeOnServer(x -> {
+				var faltam = new java.util.HashMap<Cor, String>();
+				giro.fatias().forEach(f -> faltam.put(Cor.TODAS[f.cor()], ""));
+
+				for (BlockPos b : BlockPos.betweenClosed(p.offset(-20, -12, -20), p.offset(20, 12, 20))) {
+					var bloco = x.overworld().getBlockState(b);
+
+					for (Cor cor : com.nasuke.roletadocaos.cor.ClassificadorDeCores.doBloco(bloco, x.overworld(), b)) {
+						if (faltam.remove(cor) != null) System.out.println("PASSO|" + cor + " por causa de " + bloco.getBlock());
+					}
+				}
+
+				return faltam.keySet().toString();
+			});
+			exigir(falsas.equals("[]"), "cores na roleta que não existem por perto: " + falsas);
 			c.waitTicks(30);
 			c.takeScreenshot("morte_giro");
 			fase(s, Fase.REVELACAO);
