@@ -13,6 +13,7 @@ import net.fabricmc.fabric.api.command.v2.CommandRegistrationCallback;
 import com.nasuke.roletadocaos.jogo.Gerenciador;
 import com.nasuke.roletadocaos.jogo.RoletaDaMorte;
 import com.nasuke.roletadocaos.jogo.RoletaDasCores;
+import com.nasuke.roletadocaos.jogo.RoletaDosBlocos;
 
 public final class Comandos {
 	private Comandos() {
@@ -29,6 +30,11 @@ public final class Comandos {
 						.then(Commands.literal("morte").executes(c -> {
 							Gerenciador.iniciar(c.getSource().getServer(), RoletaDaMorte.INSTANCIA);
 							c.getSource().sendSuccess(() -> Component.literal("§6[Roleta do Caos]§r Roleta da Morte ligada! §7/ Death Wheel on!"), false);
+							return 1;
+						}))
+						.then(Commands.literal("blocos").executes(c -> {
+							Gerenciador.iniciar(c.getSource().getServer(), RoletaDosBlocos.INSTANCIA);
+							c.getSource().sendSuccess(() -> Component.literal("§6[Roleta do Caos]§r Roleta dos Blocos ligada! §7/ Block Wheel on!"), false);
 							return 1;
 						}))
 						.then(Commands.literal("stop").executes(c -> {

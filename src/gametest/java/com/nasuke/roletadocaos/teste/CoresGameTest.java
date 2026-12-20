@@ -82,6 +82,21 @@ public class CoresGameTest {
 		h.succeed();
 	}
 
+	/** Dá para ficar em cima de todo bloco da lista, e o ícone vale como resposta. */
+	@GameTest
+	public void blocosDaRoleta(GameTestHelper h) {
+		java.util.Set<String> nomes = new java.util.HashSet<>();
+
+		for (var b : com.nasuke.roletadocaos.jogo.BlocoSorteavel.TODOS) {
+			var estado = b.icone().defaultBlockState();
+			h.assertTrue(!estado.isAir() && !estado.getCollisionShape(h.getLevel(), BlockPos.ZERO).isEmpty(), b.pt() + " não dá para pisar");
+			h.assertTrue(b.aceita().test(estado), b.pt() + " não aceita o próprio ícone");
+			h.assertTrue(nomes.add(b.pt()), b.pt() + " está repetido");
+		}
+
+		h.succeed();
+	}
+
 	@GameTest
 	public void sorteioUniforme(GameTestHelper h) {
 		int[] vezes = new int[12];

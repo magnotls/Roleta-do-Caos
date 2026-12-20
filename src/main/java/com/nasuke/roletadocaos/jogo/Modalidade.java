@@ -19,7 +19,7 @@ public interface Modalidade {
 	/** @param forcado cor obrigatória (só nos testes) ou -1 */
 	Sorteio sortear(List<ServerPlayer> jogadores, RandomSource sorte, int forcado);
 
-	int ticksDoDesafio();
+	int ticksDoDesafio(int resultado);
 
 	int ticksDoIntervalo();
 

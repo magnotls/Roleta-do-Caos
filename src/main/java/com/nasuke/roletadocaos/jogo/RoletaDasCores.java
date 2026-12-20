@@ -36,7 +36,7 @@ public final class RoletaDasCores implements Modalidade {
 	}
 
 	@Override
-	public int ticksDoDesafio() {
+	public int ticksDoDesafio(int resultado) {
 		return Config.ticks(Config.get().cores_desafio_segundos);
 	}
 

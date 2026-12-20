@@ -5,7 +5,7 @@ Mod de Minecraft Java de desafios sorteados em uma roleta. **Perdeu, morreu.**
 ## Instalar
 
 1. Instale o [Fabric Loader](https://fabricmc.net/use/installer/) para o Minecraft **26.3**.
-2. Coloque na pasta `mods`: a **Fabric API** para 26.3 e o `roleta-do-caos-0.5.1.jar`.
+2. Coloque na pasta `mods`: a **Fabric API** para 26.3 e o `roleta-do-caos-0.6.0.jar`.
 3. Abra o jogo pelo perfil do Fabric.
 
 O `.jar` do último teste fica na ramificação [`resultados`](../../tree/resultados).
@@ -18,6 +18,7 @@ Em servidor, o mod precisa estar no servidor e em cada jogador.
 | Abrir o menu | tecla **R** (dá para trocar nos Controles) |
 | Ligar a Roleta das Cores | menu ou `/roleta cores` |
 | Ligar a Roleta da Morte | menu ou `/roleta morte` |
+| Ligar a Roleta dos Blocos | menu ou `/roleta blocos` |
 | Parar tudo | menu ou `/roleta stop` |
 | Mudar o tamanho do buraco | `/roleta tamanho 25` (de 4 a 48 blocos) |
 
@@ -48,6 +49,13 @@ morreu. Sobreviveu? Descansa 15 segundos e a roleta gira de novo, sem repetir co
 - A pontinha do pé no bloco vizinho não mata: vale o bloco que está te segurando.
 - Quando todas as cores do lugar já saíram, a lista recomeça, mas nunca com a mesma cor duas vezes seguidas.
 
+**Roleta dos Blocos:** sorteia um entre 10 blocos: 5 fáceis, 3 médios e 2 difíceis. O tempo depende da dificuldade
+(30 segundos, 2 minutos ou 5 minutos). No zero, tudo em volta some, menos o bloco sorteado. Vale achar no mundo,
+fabricar ou tirar da mochila e colocar no chão. Em 70% dos giros, a roleta deixa de fora o que você já tem.
+
+- "Tronco", "folhas", "tábuas" e "lã" aceitam qualquer tipo. Os minérios aceitam a versão de ardósia.
+- A lista fica em `jogo/BlocoSorteavel.java`, uma linha por bloco.
+
 ## Configurar
 
 `config/roletadocaos.json` (reinicie o jogo depois de mudar):
@@ -61,6 +69,8 @@ morreu. Sobreviveu? Descansa 15 segundos e a roleta gira de novo, sem repetir co
 | `morte_segundos` | 60 | Roleta da Morte: quanto tempo a cor fica proibida |
 | `morte_intervalo_segundos` | 15 | Roleta da Morte: descanso entre uma cor e outra |
 | `morte_mostrar_aviso` | false | Roleta da Morte: mostra a cor e o cronômetro durante a proibição |
+| `blocos_facil_segundos`, `blocos_medio_segundos`, `blocos_dificil_segundos` | 30, 120, 300 | Roleta dos Blocos: tempo de cada dificuldade |
+| `blocos_evitar_mochila` | 0.7 | Roleta dos Blocos: chance de deixar de fora o que você já tem |
 | `buraco_segundos` | 10 | quanto tempo o buraco fica aberto |
 | `intervalo_segundos` | 3 | pausa antes do próximo giro |
 | `buraco_tamanho` | 25 | lado da área que some, em blocos (4 a 48) |
@@ -79,4 +89,4 @@ morreu. Sobreviveu? Descansa 15 segundos e a roleta gira de novo, sem repetir co
 
 ## Falta fazer
 
-Roleta dos Blocos e Roleta de Crafting.
+Roleta de Crafting.

@@ -12,8 +12,8 @@ import net.minecraft.resources.Identifier;
 import net.minecraft.util.Mth;
 
 import com.nasuke.roletadocaos.RoletaDoCaos;
-import com.nasuke.roletadocaos.cor.Cor;
 import com.nasuke.roletadocaos.jogo.Sorteio;
+import com.nasuke.roletadocaos.rede.EstadoPayload;
 
 /**
  * Desenha, a cada giro, um disco com fatias de tamanhos diferentes no mesmo estilo da roleta padrão.
@@ -26,6 +26,7 @@ final class DiscoDinamico {
 
 	private static final int LADO = 512;
 	private static final float RAIO = 212;
+	private static int rodada = -1;
 	private static List<Sorteio.Fatia> atuais = List.of();
 
 	private DiscoDinamico() {
@@ -38,12 +39,18 @@ final class DiscoDinamico {
 		}
 	}
 
-	static void preparar(List<Sorteio.Fatia> fatias, float parada) {
-		if (fatias.equals(atuais)) return;
+	static void preparar(EstadoPayload estado) {
+		List<Sorteio.Fatia> fatias = estado.fatias();
+		float parada = estado.graus();
+		if (fatias.equals(atuais) && estado.rodada() == rodada) return;
+		rodada = estado.rodada();
 		atuais = fatias;
 		int sorteada = fatiaEm(fatias, parada);
 		float[] bordas = new float[fatias.size() + 1];
 		for (int i = 0; i < fatias.size(); i++) bordas[i + 1] = bordas[i] + fatias.get(i).graus();
+
+		int[] cores = new int[fatias.size()];
+		for (int i = 0; i < cores.length; i++) cores[i] = Tema.rgb(estado, fatias.get(i).cor(), i);
 
 		NativeImage disco = new NativeImage(LADO, LADO, true);
 		NativeImage sombra = new NativeImage(LADO, LADO, true);
@@ -67,7 +74,7 @@ final class DiscoDinamico {
 
 				// Distância, em pontos, até a divisória mais próxima.
 				float perto = fatias.size() < 2 ? 99 : Math.min(graus - bordas[i], bordas[i + 1] - graus) * Mth.DEG_TO_RAD * raio;
-				int cor = Cor.TODAS[fatias.get(i).cor()].rgb;
+				int cor = cores[i];
 				float grao = TelaDaRoleta.ruido((x / 16) * 37 + (y / 16) * 101 + 11) - 0.5f;
 				int tom = Desenho.misturar(cor, grao > 0 ? 0xFFFFFF : 0, Math.abs(grao) * 0.24f);
 				if (raio < 130) tom = Desenho.misturar(tom, 0, (130 - raio) / 130 * 0.35f);

@@ -15,7 +15,10 @@ import net.minecraft.world.level.block.Blocks;
 
 import com.nasuke.roletadocaos.Config;
 import com.nasuke.roletadocaos.cor.Cor;
+import com.nasuke.roletadocaos.jogo.BlocoSorteavel;
+import com.nasuke.roletadocaos.jogo.Nivel;
 import com.nasuke.roletadocaos.jogo.Situacao;
+import com.nasuke.roletadocaos.jogo.Sorteio;
 import com.nasuke.roletadocaos.rede.EstadoPayload;
 
 /** Roleta, revelação, cronômetro e resultado. Tudo fica no eixo central, para servir em vídeo vertical. */
@@ -82,15 +85,20 @@ final class TelaDaRoleta {
 				roleta(g, angulo, Desenho.pop(t / 9f), false, t);
 				float a = Math.min(1, t / 8f);
 				if (EstadoCliente.morte()) titulo(g, "ROLETA DA MORTE", "DEATH WHEEL", 0xFF4A4A, a);
+				else if (Tema.de(e, "blocos")) titulo(g, "ROLETA DOS BLOCOS", "BLOCK WHEEL", 0x6FD3F7, a);
 				else titulo(g, "ROLETA DAS CORES", "COLOR WHEEL", 0xFFCC33, a);
 			}
 			case REVELACAO -> {
 				roleta(g, EstadoCliente.anguloFinal, 1, true, t);
-				nomeRevelado(g, cor, t);
+				if (Tema.de(e, "blocos")) blocoRevelado(g, e, t);
+				else nomeRevelado(g, cor, t);
 			}
 			case DESAFIO -> {
 				if (t < 7) roleta(g, EstadoCliente.anguloFinal, 1 - Desenho.suave(t / 7f), true, 20);
-				if (e.situacao() == Situacao.JOGANDO) desafio(g, e, cor, t);
+				if (e.situacao() == Situacao.JOGANDO) {
+					if (Tema.de(e, "blocos")) procura(g, e, t);
+					else desafio(g, e, cor, t);
+				}
 			}
 			case PREPARO -> {
 				if (t < 7) roleta(g, EstadoCliente.anguloFinal, 1 - Desenho.suave(t / 7f), true, 20);
@@ -160,7 +168,7 @@ final class TelaDaRoleta {
 		int fatia = fatiaNoTopo(angulo);
 		boolean dinamico = EstadoCliente.atual != null && !EstadoCliente.atual.fatias().isEmpty();
 		int corDaFatia = dinamico ? EstadoCliente.atual.fatias().get(fatia).cor() : fatia;
-		int brilho = revelada ? Cor.TODAS[corDaFatia].rgb : dinamico ? 0xFF3030 : 0xFFC84A;
+		int brilho = revelada ? Tema.rgb(EstadoCliente.atual, corDaFatia, 0) : EstadoCliente.morte() ? 0xFF3030 : 0xFFC84A;
 
 		g.pose().pushMatrix();
 		g.pose().translate(g.guiWidth() / 2f, centroDaRoleta(g));
@@ -174,6 +182,7 @@ final class TelaDaRoleta {
 
 		if (dinamico) {
 			Desenho.quadro(g, DiscoDinamico.DISCO, lado, angulo, 0xFFFFFFFF);
+			if (Tema.de(EstadoCliente.atual, "blocos")) icones(g, EstadoCliente.atual, lado, angulo);
 			if (revelada) Desenho.quadro(g, DiscoDinamico.SOMBRA, lado, angulo, Desenho.alfa(0xFFFFFF, Math.min(1, t / 5f) * (0.85f + 0.15f * pulso)));
 		} else {
 			Desenho.quadro(g, DISCO, lado, angulo, 0xFFFFFFFF);
@@ -198,6 +207,101 @@ final class TelaDaRoleta {
 		g.pose().rotate((float) Math.toRadians(balanco));
 		g.pose().translate(0, lado * 0.46f);
 		Desenho.quadro(g, PONTEIRO, lado, 0, 0xFFFFFFFF);
+		g.pose().popMatrix();
+	}
+
+	/** Um bloco no meio de cada fatia, girando junto com o disco. */
+	private static void icones(GuiGraphicsExtractor g, EstadoPayload e, float lado, float angulo) {
+		float graus = 0;
+
+		for (Sorteio.Fatia fatia : e.fatias()) {
+			g.pose().pushMatrix();
+			g.pose().rotate((float) Math.toRadians(angulo + graus + fatia.graus() / 2));
+			g.pose().translate(0, -lado * 0.295f);
+			g.pose().scale(lado * 0.135f / 16f);
+			g.fakeItem(new ItemStack(Tema.bloco(fatia.cor()).icone()), -8, -8);
+			g.pose().popMatrix();
+			graus += fatia.graus();
+		}
+	}
+
+	private static String minutos(int segundos) {
+		return segundos < 60 ? Integer.toString(segundos) : segundos / 60 + ":" + String.format(Locale.ROOT, "%02d", segundos % 60);
+	}
+
+	/** O bloco salta do meio da roleta, com o nome, a dificuldade e o tempo. */
+	private static void blocoRevelado(GuiGraphicsExtractor g, EstadoPayload e, float t) {
+		BlocoSorteavel bloco = Tema.bloco(e.resultado());
+		float u = ui(g);
+		float pop = Math.max(0.01f, Desenho.pop(t / 9f));
+		float lado = lado(g);
+
+		g.pose().pushMatrix();
+		g.pose().translate(g.guiWidth() / 2f, centroDaRoleta(g) + Mth.sin(t * 0.18f) * 1.5f * u);
+		g.pose().scale(pop);
+		g.pose().pushMatrix();
+		g.pose().scale(lado * 0.95f / 256f);
+		g.blit(RenderPipelines.GUI_TEXTURED, BRILHO, -128, -128, 0, 0, 256, 256, 256, 256, 256, 256, Desenho.alfa(0xFFF3C4, 0.95f));
+		g.pose().popMatrix();
+		g.pose().scale(lado * 0.46f / 16f);
+		g.fakeItem(new ItemStack(bloco.icone()), -8, -8);
+		g.pose().popMatrix();
+
+		float max = faixa(g) / u * 0.94f;
+		g.pose().pushMatrix();
+		g.pose().translate(g.guiWidth() / 2f, centroDaRoleta(g) + lado / 2 + 17 * u);
+		g.pose().scale(u * pop);
+		Desenho.contornado(g, bloco.pt(), 0, -12, 2.2f, 0xFFFFFFFF, max);
+		Desenho.contornado(g, bloco.en(), 0, 8, 1, 0xFFD8D0E6, max);
+		String tempo = minutos(Math.round(segundosDe(bloco.nivel())));
+		Desenho.contornado(g, bloco.nivel().pt + " / " + bloco.nivel().en + "  " + tempo, 0, 19, 0.9f,
+				0xFF000000 | Desenho.misturar(bloco.nivel().rgb, 0xFFFFFF, 0.3f), max);
+		g.pose().popMatrix();
+	}
+
+	private static float segundosDe(Nivel nivel) {
+		Config c = Config.get();
+
+		return (float) switch (nivel) {
+			case FACIL -> c.blocos_facil_segundos;
+			case MEDIO -> c.blocos_medio_segundos;
+			case DIFICIL -> c.blocos_dificil_segundos;
+		};
+	}
+
+	/** Durante a procura: só o bloco com o tempo. O nome aparece no começo e some. */
+	private static void procura(GuiGraphicsExtractor g, EstadoPayload e, float t) {
+		BlocoSorteavel bloco = Tema.bloco(e.resultado());
+		float restam = Math.max(0, e.total() - t);
+		int segundos = Mth.ceil(restam / 20f);
+		boolean urgente = segundos <= 5;
+		float batida = 1 - (restam / 20f - (segundos - 1));
+		if (urgente) bordaVermelha(g, 0.15f + 0.35f * (1 - batida));
+
+		float u = ui(g);
+		g.pose().pushMatrix();
+		g.pose().translate(g.guiWidth() / 2f, u * (9 - 90 * (1 - Desenho.pop((t - 3) / 9f))));
+		g.pose().scale(u);
+
+		g.pose().pushMatrix();
+		g.pose().translate(0, 17);
+		g.pose().scale(urgente ? 1.18f - 0.18f * Desenho.suave(batida * 3) : 1);
+		g.pose().pushMatrix();
+		g.pose().scale(2.1f);
+		g.fakeItem(new ItemStack(bloco.icone()), -8, -8);
+		g.pose().popMatrix();
+		g.pose().popMatrix();
+
+		Desenho.contornado(g, minutos(segundos), 0, 36, 1.8f, urgente ? 0xFFFF5050 : 0xFFFFFFFF, 60);
+
+		float a = Math.min(1, (90 - t) / 15f);
+
+		if (a > 0) {
+			float max = faixa(g) / u * 0.92f;
+			Desenho.contornado(g, bloco.pt(), 0, 54, 1.3f, Desenho.alfa(0xFFFFFF, a), max);
+			Desenho.contornado(g, bloco.en(), 0, 66, 0.8f, Desenho.alfa(0xD8D0E6, a), max);
+		}
+
 		g.pose().popMatrix();
 	}
 

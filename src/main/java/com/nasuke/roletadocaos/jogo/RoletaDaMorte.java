@@ -61,7 +61,7 @@ public final class RoletaDaMorte implements Modalidade {
 	}
 
 	@Override
-	public int ticksDoDesafio() {
+	public int ticksDoDesafio(int resultado) {
 		return Config.ticks(Config.get().morte_segundos);
 	}
 

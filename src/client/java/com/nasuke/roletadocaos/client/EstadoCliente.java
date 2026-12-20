@@ -50,7 +50,7 @@ final class EstadoCliente {
 			case GIRO -> {
 				// O ponto sorteado do disco para no ponteiro. Sempre gira no sentido horário.
 				float alvo = -novo.graus();
-				if (!novo.fatias().isEmpty()) DiscoDinamico.preparar(novo.fatias(), novo.graus());
+				if (!novo.fatias().isEmpty()) DiscoDinamico.preparar(novo);
 				anguloInicial = modulo(anguloFinal);
 				anguloFinal = anguloInicial + 360f * novo.voltas() + modulo(alvo - anguloInicial);
 				TelaDaRoleta.novoGiro();

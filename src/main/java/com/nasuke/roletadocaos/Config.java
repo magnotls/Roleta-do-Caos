@@ -31,6 +31,12 @@ public class Config {
 	public double morte_intervalo_segundos = 15;
 	/** Roleta da Morte: mantém a cor e o cronômetro na tela enquanto ela está proibida. */
 	public boolean morte_mostrar_aviso = false;
+	/** Roleta dos Blocos: tempo de cada dificuldade. */
+	public double blocos_facil_segundos = 30;
+	public double blocos_medio_segundos = 120;
+	public double blocos_dificil_segundos = 300;
+	/** Roleta dos Blocos: chance (0 a 1) de um giro deixar de fora o que já está na mochila. */
+	public double blocos_evitar_mochila = 0.7;
 	/** Lado do quadrado que some em volta de cada jogador, em blocos. 16 = uma chunk, 32 = quatro chunks. */
 	public int buraco_tamanho = 25;
 	/** Quem cai no buraco renasce com os itens e a experiência. */
@@ -99,6 +105,10 @@ public class Config {
 		morte_preparo_segundos = Math.clamp(morte_preparo_segundos, 0.5, 60);
 		morte_segundos = Math.clamp(morte_segundos, 3, 3600);
 		morte_intervalo_segundos = Math.clamp(morte_intervalo_segundos, 0.5, 600);
+		blocos_facil_segundos = Math.clamp(blocos_facil_segundos, 3, 3600);
+		blocos_medio_segundos = Math.clamp(blocos_medio_segundos, 3, 3600);
+		blocos_dificil_segundos = Math.clamp(blocos_dificil_segundos, 3, 3600);
+		blocos_evitar_mochila = Math.clamp(blocos_evitar_mochila, 0, 1);
 		buraco_segundos = Math.clamp(buraco_segundos, 1, 300);
 		buraco_tamanho = Math.clamp(buraco_tamanho, 4, 48);
 		intervalo_segundos = Math.clamp(intervalo_segundos, 0.5, 600);

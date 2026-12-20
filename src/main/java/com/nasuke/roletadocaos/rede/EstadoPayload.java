@@ -50,7 +50,7 @@ public record EstadoPayload(String modalidade, int rodada, Fase fase, Situacao s
 	private static List<Sorteio.Fatia> lerFatias(RegistryFriendlyByteBuf buf) {
 		int quantas = Math.min(buf.readVarInt(), 12);
 		List<Sorteio.Fatia> fatias = new ArrayList<>(quantas);
-		for (int i = 0; i < quantas; i++) fatias.add(new Sorteio.Fatia(Math.clamp(buf.readVarInt(), 0, 11), buf.readFloat()));
+		for (int i = 0; i < quantas; i++) fatias.add(new Sorteio.Fatia(Math.max(0, buf.readVarInt()), buf.readFloat()));
 		return List.copyOf(fatias);
 	}
 

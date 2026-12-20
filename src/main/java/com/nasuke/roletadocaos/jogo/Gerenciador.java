@@ -241,9 +241,9 @@ public final class Gerenciador {
 			case GIRO -> mudarFase(servidor, Fase.REVELACAO, Config.ticks(config.revelacao_segundos));
 			case REVELACAO -> {
 				if (modalidade.proibida()) mudarFase(servidor, Fase.PREPARO, Config.ticks(config.morte_preparo_segundos));
-				else mudarFase(servidor, Fase.DESAFIO, modalidade.ticksDoDesafio());
+				else mudarFase(servidor, Fase.DESAFIO, modalidade.ticksDoDesafio(resultado));
 			}
-			case PREPARO -> mudarFase(servidor, Fase.PROIBIDO, modalidade.ticksDoDesafio());
+			case PREPARO -> mudarFase(servidor, Fase.PROIBIDO, modalidade.ticksDoDesafio(resultado));
 			case PROIBIDO -> {
 				participantes(servidor, Situacao.JOGANDO).forEach(j -> jogadores.put(j.getUUID(), Situacao.VENCEU));
 				mudarFase(servidor, Fase.INTERVALO, modalidade.ticksDoIntervalo());
