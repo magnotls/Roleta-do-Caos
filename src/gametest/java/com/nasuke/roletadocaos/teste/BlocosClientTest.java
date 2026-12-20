@@ -40,6 +40,7 @@ public class BlocosClientTest implements FabricClientGameTest {
 			cliente.options.renderDistance().set(5);
 		});
 		cfg.buraco_segundos = 4;
+		cfg.intervalo_segundos = 3;
 
 		try (TestSingleplayerContext mundo = c.worldBuilder().setUseConsistentSettings(false).adjustSettings(a -> a.setSeed("nasuke")).create()) {
 			TestServerContext s = mundo.getServer();

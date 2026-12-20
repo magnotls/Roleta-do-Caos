@@ -9,8 +9,8 @@ import net.minecraft.world.effect.MobEffects;
 import com.nasuke.roletadocaos.Config;
 
 /**
- * Enquanto uma roleta está ligada: sempre meio-dia, sem chuva, e todos enxergam no escuro.
- * Com ou sem roleta: ninguém perde os itens ao morrer.
+ * O cenário de gravação, ligado desde que o mundo abre e sem depender de roleta: sempre meio-dia, sem
+ * chuva, todos enxergam no escuro e ninguém perde os itens ao morrer.
  */
 final class Ambiente {
 	private Ambiente() {
@@ -40,17 +40,20 @@ final class Ambiente {
 			}
 		}
 
-		if (Config.get().visao_noturna) {
-			for (ServerPlayer jogador : servidor.getPlayerList().getPlayers()) {
-				// Sem partículas e sem ícone, para não aparecer no vídeo.
-				if (jogador.isAlive() && !temNossa(jogador)) {
-					jogador.addEffect(new MobEffectInstance(MobEffects.NIGHT_VISION, MobEffectInstance.INFINITE_DURATION, 0, false, false, false));
-				}
-			}
+		servidor.getPlayerList().getPlayers().forEach(Ambiente::iluminar);
+	}
+
+	/** Visão noturna sem fim, sem partículas e sem ícone, para não aparecer no vídeo. */
+	static void iluminar(ServerPlayer jogador) {
+		if (!Config.get().visao_noturna) {
+			apagar(jogador); // Foi desligada na configuração: tira a que tiver sobrado.
+		} else if (jogador.isAlive() && !temNossa(jogador)) {
+			jogador.addEffect(new MobEffectInstance(MobEffects.NIGHT_VISION, MobEffectInstance.INFINITE_DURATION, 0, false, false, false));
 		}
 	}
 
-	static void desfazer(ServerPlayer jogador) {
+	/** Ao sair do mundo: o efeito não fica gravado no jogador, caso ele volte sem o mod. */
+	static void apagar(ServerPlayer jogador) {
 		if (temNossa(jogador)) jogador.removeEffect(MobEffects.NIGHT_VISION);
 	}
 

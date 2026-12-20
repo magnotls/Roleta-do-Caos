@@ -70,14 +70,22 @@ public final class Gerenciador {
 
 	public static void registrar() {
 		ServerTickEvents.END_SERVER_TICK.register(Gerenciador::tick);
-		ServerLifecycleEvents.SERVER_STARTED.register(Ambiente::manterInventario);
-		ServerLifecycleEvents.SERVER_STOPPING.register(Gerenciador::limpar);
+		ServerLifecycleEvents.SERVER_STARTED.register(servidor -> {
+			Ambiente.manterInventario(servidor);
+			Ambiente.aplicar(servidor);
+		});
+		ServerLifecycleEvents.SERVER_STOPPING.register(servidor -> {
+			limpar();
+			servidor.getPlayerList().getPlayers().forEach(Ambiente::apagar);
+		});
 		ServerPlayConnectionEvents.JOIN.register((conexao, envio, servidor) -> {
-			// Sobra de uma partida que não terminou direito.
-			if (modalidade == null) Ambiente.desfazer(conexao.player);
+			Ambiente.iluminar(conexao.player);
 			enviar(conexao.player);
 		});
-		ServerPlayConnectionEvents.DISCONNECT.register((conexao, servidor) -> jogadores.remove(conexao.player.getUUID()));
+		ServerPlayConnectionEvents.DISCONNECT.register((conexao, servidor) -> {
+			jogadores.remove(conexao.player.getUUID());
+			Ambiente.apagar(conexao.player);
+		});
 		ServerLivingEntityEvents.AFTER_DEATH.register((entidade, fonte) -> {
 			// Qualquer morte no meio da rodada é derrota, até a de quem escorregou da ilha.
 			if (entidade instanceof ServerPlayer jogador && fase != Fase.INTERVALO && jogadores.containsKey(jogador.getUUID())) {
@@ -86,6 +94,7 @@ public final class Gerenciador {
 			}
 		});
 		ServerPlayerEvents.AFTER_RESPAWN.register((antigo, novo, vivo) -> {
+			Ambiente.iluminar(novo);
 			if (vivo) return;
 			jogadores.remove(novo.getUUID()); // Fora desta rodada: não é perseguido de novo.
 			enviar(novo);
@@ -100,24 +109,21 @@ public final class Gerenciador {
 	}
 
 	public static void iniciar(MinecraftServer servidor, Modalidade nova) {
-		limpar(servidor);
+		limpar();
 		modalidade = nova;
 		modalidade.comecar();
-		Ambiente.manterInventario(servidor);
-		Ambiente.aplicar(servidor);
 		mudarFase(servidor, Fase.INTERVALO, 1);
 	}
 
 	/** @return falso se não havia roleta ativa */
 	public static boolean parar(MinecraftServer servidor) {
 		boolean havia = modalidade != null;
-		limpar(servidor);
+		limpar();
 		servidor.getPlayerList().getPlayers().forEach(Gerenciador::enviar);
 		return havia;
 	}
 
-	private static void limpar(MinecraftServer servidor) {
-		servidor.getPlayerList().getPlayers().forEach(Ambiente::desfazer);
+	private static void limpar() {
 		buracos.forEach(Buraco::devolverTudo);
 		buracos.clear();
 		ultimoAcerto.clear();
@@ -149,8 +155,8 @@ public final class Gerenciador {
 	}
 
 	private static void tick(MinecraftServer servidor) {
-		if (modalidade == null) return;
 		Ambiente.tick(servidor);
+		if (modalidade == null) return;
 
 		if (fase == Fase.INTERVALO && servidor.getPlayerList().getPlayers().stream().noneMatch(Gerenciador::podeJogar)) {
 			// Todo mundo na tela de morte: espera renascer e dá um respiro antes do próximo giro.

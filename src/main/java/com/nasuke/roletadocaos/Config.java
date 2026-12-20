@@ -19,18 +19,18 @@ public class Config {
 	private static Config atual = new Config();
 
 	/** Controle interno: permite atualizar valores padrão antigos sem mexer no que o jogador mudou. */
-	public int versao = 3;
+	public int versao = 4;
 	public double giro_segundos = 6;
 	public double revelacao_segundos = 2;
 	public double cores_desafio_segundos = 15;
 	/** Quanto tempo o buraco fica aberto antes de o mundo voltar. */
 	public double buraco_segundos = 10;
-	public double intervalo_segundos = 3;
+	public double intervalo_segundos = 10;
 	/** Roleta da Morte: tempo para sair de cima da cor antes de valer. */
 	public double morte_preparo_segundos = 5;
 	/** Roleta da Morte: por quanto tempo a cor fica proibida. */
 	public double morte_segundos = 60;
-	public double morte_intervalo_segundos = 15;
+	public double morte_intervalo_segundos = 10;
 	/** Roleta da Morte: mantém a cor e o cronômetro na tela enquanto ela está proibida. */
 	public boolean morte_mostrar_aviso = false;
 	/** Roleta dos Blocos: tempo de cada dificuldade. */
@@ -41,9 +41,9 @@ public class Config {
 	public double crafting_facil_segundos = 60;
 	public double crafting_medio_segundos = 240;
 	public double crafting_dificil_segundos = 600;
-	/** Enquanto uma roleta está ligada: sempre meio-dia e sem chuva. */
+	/** Sempre meio-dia e sem chuva, com ou sem roleta ligada. */
 	public boolean sempre_dia = true;
-	/** Enquanto uma roleta está ligada: todos enxergam no escuro. */
+	/** Todos enxergam no escuro, com ou sem roleta ligada. */
 	public boolean visao_noturna = true;
 	/** Roletas de Blocos e de Crafting: chance (0 a 1) de um giro deixar de fora o que já está na mochila. */
 	public double blocos_evitar_mochila = 0.7;
@@ -78,7 +78,13 @@ public class Config {
 					int versaoLida = json.has("versao") ? json.get("versao").getAsInt() : 1;
 					if (versaoLida < 2) atual.atualizarDaPrimeiraVersao();
 					if (versaoLida < 3 && atual.buraco_tamanho == 16) atual.buraco_tamanho = 25;
-					atual.versao = 3;
+
+					if (versaoLida < 4) {
+						if (atual.intervalo_segundos == 3) atual.intervalo_segundos = 10;
+						if (atual.morte_intervalo_segundos == 15) atual.morte_intervalo_segundos = 10;
+					}
+
+					atual.versao = 4;
 				}
 			}
 		} catch (IOException | JsonParseException e) {

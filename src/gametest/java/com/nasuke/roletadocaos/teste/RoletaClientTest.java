@@ -52,6 +52,7 @@ public class RoletaClientTest implements FabricClientGameTest {
 		});
 		Config.get().cores_desafio_segundos = 8;
 		Config.get().buraco_segundos = 8;
+		Config.get().intervalo_segundos = 3;
 		BlockPos centro;
 		Map<BlockPos, BlockState> antes;
 		net.fabricmc.fabric.api.client.gametest.v1.world.TestWorldSave salvo;
@@ -240,6 +241,7 @@ public class RoletaClientTest implements FabricClientGameTest {
 			fase(s, Fase.ABERTO);
 		}
 
+		exigir(!gravouVisaoNoturna(salvo.getSaveDirectory()), "a visão noturna ficou gravada no jogador");
 		exigir(Gerenciador.fase() == Fase.PARADA, "a roleta sobreviveu ao fechamento do mundo");
 
 		try (TestSingleplayerContext mundo = salvo.open()) {
@@ -259,6 +261,28 @@ public class RoletaClientTest implements FabricClientGameTest {
 		}
 
 		passo("tudo certo");
+	}
+
+	/** Procura o efeito nos arquivos do mundo salvo: sem o mod, o jogador não pode ficar com ele para sempre. */
+	private static boolean gravouVisaoNoturna(java.nio.file.Path pasta) {
+		int lidos = 0;
+
+		try (var arquivos = java.nio.file.Files.walk(pasta)) {
+			for (var a : arquivos.filter(x -> x.toString().endsWith(".dat")).toList()) {
+				try (var dados = new java.util.zip.GZIPInputStream(java.nio.file.Files.newInputStream(a))) {
+					String texto = new String(dados.readAllBytes(), java.nio.charset.StandardCharsets.ISO_8859_1);
+					if (texto.contains("Inventory")) lidos++;
+					if (texto.contains("minecraft:night_vision")) return true;
+				} catch (java.util.zip.ZipException e) {
+					// Não é um arquivo compactado: não é do jogador.
+				}
+			}
+		} catch (java.io.IOException e) {
+			throw new java.io.UncheckedIOException(e);
+		}
+
+		exigir(lidos > 0, "não achei os dados do jogador para conferir");
+		return false;
 	}
 
 	private static void voltarAoCentro(TestServerContext s, BlockPos centro) {

@@ -28,7 +28,7 @@ import com.nasuke.roletadocaos.jogo.Sorteio;
 public class MorteClientTest implements FabricClientGameTest {
 	@Override
 	public void runTest(ClientGameTestContext c) {
-		exigir(Config.get().morte_segundos == 60 && Config.get().morte_intervalo_segundos == 15, "tempos padrão errados");
+		exigir(Config.get().morte_segundos == 60 && Config.get().morte_intervalo_segundos == 10, "tempos padrão errados");
 		c.getInput().resizeWindow(1280, 720);
 		c.runOnClient(cliente -> {
 			cliente.options.guiScale().set(3);

@@ -5,7 +5,7 @@ Mod de Minecraft Java de desafios sorteados em uma roleta. **Perdeu, morreu.**
 ## Instalar
 
 1. Instale o [Fabric Loader](https://fabricmc.net/use/installer/) para o Minecraft **26.3**.
-2. Coloque na pasta `mods`: a **Fabric API** para 26.3 e o `roleta-do-caos-0.7.0.jar`.
+2. Coloque na pasta `mods`: a **Fabric API** para 26.3 e o `roleta-do-caos-0.8.0.jar`.
 3. Abra o jogo pelo perfil do Fabric.
 
 O `.jar` do último teste fica na ramificação [`resultados`](../../tree/resultados).
@@ -44,7 +44,7 @@ blocos da cor sorteada. Acertou? Você sobra em uma ilha. Errou? Você cai. Se a
 
 **Roleta da Morte:** sorteia uma das cores visíveis em volta de você. A mais comum tem 55% de chance, e cada fatia tem
 o tamanho da chance dela. Você tem 5 segundos para sair de cima, e então a cor fica proibida por 1 minuto: encostou,
-morreu. Sobreviveu? Descansa 15 segundos e a roleta gira de novo, sem repetir cor.
+morreu. Sobreviveu? Descansa 10 segundos e a roleta gira de novo, sem repetir cor.
 
 - Encostar é pisar, tocar com o corpo em paredes e tetos ou passar por dentro de plantas. Quebrar e segurar pode.
 - A pontinha do pé no bloco vizinho não mata: vale o bloco que está te segurando.
@@ -62,8 +62,8 @@ hora em que fabrica. Já ter o item não vale: precisa fabricar outro. No zero, 
 
 - A lista fica em `jogo/ItemSorteavel.java`, uma linha por item.
 
-**Em todas:** enquanto uma roleta está ligada, é sempre meio-dia, não chove e todos enxergam no escuro, sem partículas
-nem ícone na tela.
+**Sempre ligado, com ou sem roleta:** é meio-dia, não chove, todos enxergam no escuro (sem partículas nem ícone na tela)
+e ninguém perde os itens ao morrer. Entre um giro e outro há 10 segundos de espera, sem nada na tela.
 
 ## Configurar
 
@@ -76,15 +76,15 @@ nem ícone na tela.
 | `cores_desafio_segundos` | 15 | tempo para achar a cor |
 | `morte_preparo_segundos` | 5 | Roleta da Morte: tempo para sair de cima da cor |
 | `morte_segundos` | 60 | Roleta da Morte: quanto tempo a cor fica proibida |
-| `morte_intervalo_segundos` | 15 | Roleta da Morte: descanso entre uma cor e outra |
+| `morte_intervalo_segundos` | 10 | Roleta da Morte: descanso entre uma cor e outra |
 | `morte_mostrar_aviso` | false | Roleta da Morte: mostra a cor e o cronômetro durante a proibição |
 | `blocos_facil_segundos`, `blocos_medio_segundos`, `blocos_dificil_segundos` | 30, 120, 300 | Roleta dos Blocos: tempo de cada dificuldade |
 | `blocos_evitar_mochila` | 0.7 | Blocos e Crafting: chance de deixar de fora o que você já tem |
 | `crafting_facil_segundos`, `crafting_medio_segundos`, `crafting_dificil_segundos` | 60, 240, 600 | Roleta de Crafting: tempo de cada dificuldade |
-| `sempre_dia` | true | meio-dia e sem chuva enquanto uma roleta está ligada |
-| `visao_noturna` | true | enxergar no escuro enquanto uma roleta está ligada |
+| `sempre_dia` | true | sempre meio-dia e sem chuva |
+| `visao_noturna` | true | todos enxergam no escuro |
 | `buraco_segundos` | 10 | quanto tempo o buraco fica aberto |
-| `intervalo_segundos` | 3 | pausa antes do próximo giro |
+| `intervalo_segundos` | 10 | pausa antes do próximo giro |
 | `buraco_tamanho` | 25 | lado da área que some, em blocos (4 a 48) |
 | `manter_inventario` | true | liga sozinho o `keep_inventory` do jogo ao abrir o mundo |
 | `liquidos_contam` | true | água = azul, lava = laranja |

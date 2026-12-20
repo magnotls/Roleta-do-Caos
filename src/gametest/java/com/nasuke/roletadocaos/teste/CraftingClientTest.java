@@ -28,7 +28,7 @@ public class CraftingClientTest implements FabricClientGameTest {
 	@Override
 	public void runTest(ClientGameTestContext c) {
 		Config cfg = Config.get();
-		exigir(cfg.crafting_facil_segundos == 60 && cfg.crafting_medio_segundos == 240 && cfg.crafting_dificil_segundos == 600, "tempos padrão errados");
+		exigir(cfg.crafting_facil_segundos == 60 && cfg.crafting_medio_segundos == 240 && cfg.crafting_dificil_segundos == 600 && cfg.intervalo_segundos == 10, "tempos padrão errados");
 		c.getInput().resizeWindow(1280, 720);
 		c.runOnClient(cliente -> {
 			cliente.options.guiScale().set(3);
@@ -47,6 +47,7 @@ public class CraftingClientTest implements FabricClientGameTest {
 			String antes = s.computeOnServer(x -> terreno(x, p));
 			c.waitTicks(120);
 			c.takeScreenshot("luz_antes");
+			claro(c, s, "ao abrir o mundo, sem roleta");
 
 			// Sem roleta ligada, morrer de qualquer outra coisa também não derruba os itens
 			s.runOnServer(x -> jogador(x).getInventory().add(new ItemStack(Items.EMERALD, 3)));
@@ -56,6 +57,7 @@ public class CraftingClientTest implements FabricClientGameTest {
 			c.waitFor(cliente -> cliente.gui.screen() == null);
 			c.waitTicks(5);
 			exigir(s.computeOnServer(x -> jogador(x).getInventory().countItem(Items.EMERALD)) == 3, "perdeu os itens em uma morte comum");
+			claro(c, s, "depois de renascer, sem roleta");
 			s.runOnServer(x -> jogador(x).teleportTo(p.getX() + 0.5, p.getY(), p.getZ() + 0.5));
 			c.waitTicks(10);
 
@@ -112,12 +114,17 @@ public class CraftingClientTest implements FabricClientGameTest {
 			c.takeScreenshot("luz_caverna");
 			s.runOnServer(x -> jogador(x).teleportTo(p.getX() + 0.5, p.getY(), p.getZ() + 0.5));
 
+			// Dez segundos até o próximo giro: 12 ticks do print, 30 da caverna e o resto aqui
+			int espera = 42 + s.waitFor(x -> Gerenciador.fase() == Fase.GIRO, 300);
+			System.out.println("PASSO|espera até o próximo giro: " + espera + " ticks");
+			exigir(espera > 185 && espera < 215, "a espera não é de 10 segundos: " + espera);
+
 			// Bolo, na vertical: não consegue e cai, sem nada para segurar
 			cfg.crafting_dificil_segundos = 7;
 			c.getInput().resizeWindow(608, 1080);
 			s.runCommand("roleta stop");
 			c.waitTicks(5);
-			exigir(s.computeOnServer(x -> jogador(x).getEffect(MobEffects.NIGHT_VISION) == null), "a visão noturna ficou depois do stop");
+			claro(c, s, "depois do stop");
 			s.runCommand("roleta crafting");
 			s.runOnServer(x -> Gerenciador.forcarProximo(ItemSorteavel.indice("BOLO")));
 			fase(s, Fase.GIRO);
@@ -161,6 +168,13 @@ public class CraftingClientTest implements FabricClientGameTest {
 		}
 
 		return t.toString();
+	}
+
+	private static void claro(ClientGameTestContext c, TestServerContext s, String quando) {
+		exigir(s.computeOnServer(x -> x.overworld().getSkyDarken() == 0 && !x.overworld().isRaining()), "não está de dia e sem chuva " + quando);
+		exigir(c.computeOnClient(cliente -> cliente.level.getRainLevel(1) == 0), "chove na tela " + quando);
+		exigir(c.computeOnClient(cliente -> cliente.player.hasEffect(MobEffects.NIGHT_VISION)), "sem visão noturna " + quando);
+		System.out.println("PASSO|claro " + quando);
 	}
 
 	private static void fase(TestServerContext s, Fase fase) {
