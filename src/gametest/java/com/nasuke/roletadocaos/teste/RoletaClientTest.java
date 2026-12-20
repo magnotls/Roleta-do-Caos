@@ -13,6 +13,7 @@ import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.state.BlockState;
+import net.minecraft.world.level.block.state.properties.BlockStateProperties;
 
 import net.fabricmc.fabric.api.client.gametest.v1.FabricClientGameTest;
 import net.fabricmc.fabric.api.client.gametest.v1.context.ClientGameTestContext;
@@ -267,9 +268,14 @@ public class RoletaClientTest implements FabricClientGameTest {
 		Map<BlockPos, BlockState> foto = new HashMap<>();
 
 		for (BlockPos p : BlockPos.betweenClosed(centro.getX() - RAIO, m.getMinY(), centro.getZ() - RAIO,
-				centro.getX() + RAIO, centro.getY() + 40, centro.getZ() + RAIO)) foto.put(p.immutable(), m.getBlockState(p));
+				centro.getX() + RAIO, centro.getY() + 40, centro.getZ() + RAIO)) foto.put(p.immutable(), semBrilho(m.getBlockState(p)));
 
 		return foto;
+	}
+
+	/** Minério de redstone acende quando algo pisa nele, com ou sem roleta. */
+	private static BlockState semBrilho(BlockState b) {
+		return b.hasProperty(BlockStateProperties.LIT) ? b.setValue(BlockStateProperties.LIT, false) : b;
 	}
 
 	private static int diferencas(Map<BlockPos, BlockState> a, Map<BlockPos, BlockState> b) {
