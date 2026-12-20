@@ -68,6 +68,7 @@ public class CraftingClientTest implements FabricClientGameTest {
 			c.waitTicks(45);
 			c.takeScreenshot("crafting_giro");
 			exigir(s.computeOnServer(x -> x.overworld().getSkyDarken() == 0 && !x.overworld().isRaining()), "não ficou de dia e sem chuva");
+			exigir(c.computeOnClient(cliente -> cliente.level.getRainLevel(1) == 0), "ainda chove na tela");
 			exigir(s.computeOnServer(x -> {
 				var e = jogador(x).getEffect(MobEffects.NIGHT_VISION);
 				return e != null && e.isInfiniteDuration() && !e.isVisible() && !e.showIcon();

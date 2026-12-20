@@ -1,5 +1,6 @@
 package com.nasuke.roletadocaos.jogo;
 
+import net.minecraft.network.protocol.game.ClientboundGameEventPacket;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.effect.MobEffectInstance;
@@ -30,8 +31,12 @@ final class Ambiente {
 
 			if (servidor.overworld().isRaining()) {
 				comando(servidor, "weather clear");
-				servidor.overworld().setRainLevel(0); // Sem isso a chuva some aos poucos.
+				// O comando faz a chuva sumir aos poucos; isto para na hora, no servidor e na tela de cada um.
+				servidor.overworld().setRainLevel(0);
 				servidor.overworld().setThunderLevel(0);
+				servidor.getPlayerList().broadcastAll(new ClientboundGameEventPacket(ClientboundGameEventPacket.STOP_RAINING, 0));
+				servidor.getPlayerList().broadcastAll(new ClientboundGameEventPacket(ClientboundGameEventPacket.RAIN_LEVEL_CHANGE, 0));
+				servidor.getPlayerList().broadcastAll(new ClientboundGameEventPacket(ClientboundGameEventPacket.THUNDER_LEVEL_CHANGE, 0));
 			}
 		}
 
