@@ -36,6 +36,7 @@ public final class Gerenciador {
 	private static final ResourceKey<DamageType> ESMAGADO = ResourceKey.create(Registries.DAMAGE_TYPE, RoletaDoCaos.id("esmagado"));
 	/** Estar no ar por até meio segundo no zero ainda conta o último bloco pisado. */
 	private static final int TOLERANCIA_PULO = 10;
+	private static final int TICKS_PARA_FIRMAR = 4;
 	private static final String MANTER = "roletadocaos.manter_itens";
 	private static final int TICKS_APOS_RENASCER = 40;
 
@@ -43,6 +44,8 @@ public final class Gerenciador {
 	private static final Map<UUID, Situacao> jogadores = new HashMap<>();
 	/** Último tick em que cada jogador esteve na resposta certa. */
 	private static final Map<UUID, Integer> ultimoAcerto = new HashMap<>();
+	/** Há quantos ticks seguidos quem caiu está apoiado na cor sorteada. */
+	private static final Map<UUID, Integer> pousados = new HashMap<>();
 	private static final List<Buraco> buracos = new ArrayList<>();
 
 	private static Modalidade modalidade;
@@ -117,6 +120,7 @@ public final class Gerenciador {
 		buracos.forEach(Buraco::devolverTudo);
 		buracos.clear();
 		ultimoAcerto.clear();
+		pousados.clear();
 		modalidade = null;
 		fase = Fase.PARADA;
 		jogadores.clear();
@@ -192,6 +196,7 @@ public final class Gerenciador {
 				voltas = 5 + SORTE.nextInt(3);
 				jogadores.clear();
 				ultimoAcerto.clear();
+		pousados.clear();
 
 				for (ServerPlayer jogador : servidor.getPlayerList().getPlayers()) {
 					if (podeJogar(jogador)) jogadores.put(jogador.getUUID(), Situacao.JOGANDO);
@@ -253,7 +258,10 @@ public final class Gerenciador {
 		}
 
 		for (ServerPlayer jogador : participantes(servidor, Situacao.PERDEU)) {
-			if (modalidade.cumpriu(jogador, resultado)) mudarSituacao(jogador, Situacao.QUASE);
+			// Só vale depois de firmar os pés: o dano da queda chega um tique depois do toque.
+			int firme = modalidade.cumpriu(jogador, resultado) ? pousados.merge(jogador.getUUID(), 1, Integer::sum) : 0;
+			if (firme == 0) pousados.remove(jogador.getUUID());
+			if (firme >= TICKS_PARA_FIRMAR) mudarSituacao(jogador, Situacao.QUASE);
 		}
 
 		for (ServerPlayer jogador : participantes(servidor, Situacao.PERDEU)) {
