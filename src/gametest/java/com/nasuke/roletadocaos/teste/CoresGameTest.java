@@ -86,7 +86,7 @@ public class CoresGameTest {
 	public void sorteioUniforme(GameTestHelper h) {
 		int[] vezes = new int[12];
 		RandomSource sorte = RandomSource.create(42);
-		for (int i = 0; i < 120_000; i++) vezes[RoletaDasCores.INSTANCIA.sortear(sorte)]++;
+		for (int i = 0; i < 120_000; i++) vezes[RoletaDasCores.INSTANCIA.sortear(java.util.List.of(), sorte, -1).cor()]++;
 		for (int i = 0; i < 12; i++) h.assertTrue(Math.abs(vezes[i] - 10_000) < 500, Cor.TODAS[i] + " saiu " + vezes[i] + " vezes");
 		h.succeed();
 	}

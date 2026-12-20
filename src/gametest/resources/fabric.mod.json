@@ -6,6 +6,6 @@
 	"environment": "*",
 	"entrypoints": {
 		"fabric-gametest": ["com.nasuke.roletadocaos.teste.CoresGameTest"],
-		"fabric-client-gametest": ["com.nasuke.roletadocaos.teste.RoletaClientTest"]
+		"fabric-client-gametest": ["com.nasuke.roletadocaos.teste.MorteClientTest", "com.nasuke.roletadocaos.teste.RoletaClientTest"]
 	}
 }

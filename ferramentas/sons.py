@@ -39,3 +39,6 @@ save("onda",(g*.9+m*.35*(tt/D)+cortes*.5+queda*.45)*np.minimum(tt/.4,1)*np.clip(
 # volta: subida com notas
 D=2.8; tt=t(D); sobe=np.sin(2*np.pi*np.cumsum(70*np.exp(tt*.62))/SR)*np.minimum(tt/.3,1)*np.clip((2.5-tt)/.3,0,1)*.3
 save("voltar",eco(mix([(0,sobe)]+[(.12+i*.27,blip(k,.5,8)*.55) for i,k in enumerate((48,52,55,60,64,67,72,76))]+[(2.3,blip(84,.5,6)*.7)],D)),.7)
+
+# a cor passou a valer: pancada grave com alarme
+D=1.1; tt=t(D); save("proibido",eco(mix([(0,env(np.sin(2*np.pi*np.cumsum(150*np.exp(-tt*5)+42)/SR),k=4)*1.2),(0,ruido(.25,18)*.35),(.05,blip(51,.35,6)*.8),(.05,blip(57,.35,6)*.8),(.32,blip(51,.5,5)*.8),(.32,blip(57,.5,5)*.8)],D)),.8)

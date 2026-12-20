@@ -9,5 +9,7 @@ public enum Situacao {
 	/** Errou, mas aterrissou vivo em um bloco da cor. Ainda precisa escapar da volta do mundo. */
 	QUASE,
 	/** O mundo voltou por cima dele. */
-	ESMAGADO
+	ESMAGADO,
+	/** Encostou na cor proibida. */
+	TOCOU
 }

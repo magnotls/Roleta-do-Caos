@@ -11,6 +11,7 @@ import net.minecraft.server.permissions.Permissions;
 import net.fabricmc.fabric.api.command.v2.CommandRegistrationCallback;
 
 import com.nasuke.roletadocaos.jogo.Gerenciador;
+import com.nasuke.roletadocaos.jogo.RoletaDaMorte;
 import com.nasuke.roletadocaos.jogo.RoletaDasCores;
 
 public final class Comandos {
@@ -23,6 +24,11 @@ public final class Comandos {
 						.then(Commands.literal("cores").executes(c -> {
 							Gerenciador.iniciar(c.getSource().getServer(), RoletaDasCores.INSTANCIA);
 							c.getSource().sendSuccess(() -> Component.literal("§6[Roleta do Caos]§r Roleta das Cores ligada! §7/ Color Wheel on!"), false);
+							return 1;
+						}))
+						.then(Commands.literal("morte").executes(c -> {
+							Gerenciador.iniciar(c.getSource().getServer(), RoletaDaMorte.INSTANCIA);
+							c.getSource().sendSuccess(() -> Component.literal("§6[Roleta do Caos]§r Roleta da Morte ligada! §7/ Death Wheel on!"), false);
 							return 1;
 						}))
 						.then(Commands.literal("stop").executes(c -> {

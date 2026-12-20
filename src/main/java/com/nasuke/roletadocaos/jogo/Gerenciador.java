@@ -7,7 +7,10 @@ import java.util.Map;
 import java.util.Set;
 import java.util.UUID;
 
+import net.minecraft.core.Holder;
+import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.core.registries.Registries;
+import net.minecraft.network.chat.Component;
 import net.minecraft.resources.ResourceKey;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerLevel;
@@ -15,6 +18,8 @@ import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.util.RandomSource;
 import net.minecraft.world.damagesource.DamageSource;
 import net.minecraft.world.damagesource.DamageType;
+import net.minecraft.world.entity.LivingEntity;
+import net.minecraft.world.level.block.state.BlockState;
 
 import net.fabricmc.fabric.api.entity.event.v1.ServerLivingEntityEvents;
 import net.fabricmc.fabric.api.entity.event.v1.ServerPlayerEvents;
@@ -33,6 +38,7 @@ import com.nasuke.roletadocaos.rede.EstadoPayload;
  */
 public final class Gerenciador {
 	public static final ResourceKey<DamageType> DANO = ResourceKey.create(Registries.DAMAGE_TYPE, RoletaDoCaos.id("roleta"));
+	private static final ResourceKey<DamageType> TOCOU = ResourceKey.create(Registries.DAMAGE_TYPE, RoletaDoCaos.id("tocou"));
 	private static final ResourceKey<DamageType> ESMAGADO = ResourceKey.create(Registries.DAMAGE_TYPE, RoletaDoCaos.id("esmagado"));
 	/** Estar no ar por até meio segundo no zero ainda conta o último bloco pisado. */
 	private static final int TOLERANCIA_PULO = 10;
@@ -52,7 +58,9 @@ public final class Gerenciador {
 	private static Fase fase = Fase.PARADA;
 	private static int rodada;
 	private static int resultado;
-	private static float desvio;
+	private static Sorteio sorteio = Sorteio.NENHUM;
+	/** Bloco proibido em que cada um encostou. */
+	private static final Map<UUID, String> culpados = new HashMap<>();
 	private static int voltas;
 	private static int restam;
 	private static int total;
@@ -69,7 +77,7 @@ public final class Gerenciador {
 		ServerLivingEntityEvents.AFTER_DEATH.register((entidade, fonte) -> {
 			// Qualquer morte no meio da rodada é derrota, até a de quem escorregou da ilha.
 			if (entidade instanceof ServerPlayer jogador && fase != Fase.INTERVALO && jogadores.containsKey(jogador.getUUID())) {
-				if (situacao(jogador) != Situacao.ESMAGADO) jogadores.put(jogador.getUUID(), Situacao.PERDEU);
+				if (situacao(jogador) != Situacao.ESMAGADO && situacao(jogador) != Situacao.TOCOU) jogadores.put(jogador.getUUID(), Situacao.PERDEU);
 				enviar(jogador);
 			}
 		});
@@ -97,7 +105,8 @@ public final class Gerenciador {
 
 	/** Chamado pelo mixin na hora de derrubar os itens de quem morreu. */
 	public static boolean guardarItens(ServerPlayer jogador) {
-		if (buracos.isEmpty() || !Config.get().manter_inventario || !jogadores.containsKey(jogador.getUUID())) return false;
+		boolean pelaRoleta = jogadores.containsKey(jogador.getUUID()) && (!buracos.isEmpty() || situacao(jogador) == Situacao.TOCOU);
+		if (!pelaRoleta || !Config.get().manter_inventario) return false;
 		jogador.addTag(MANTER); // Vai junto no arquivo do jogador, se ele sair na tela de morte.
 		return true;
 	}
@@ -105,6 +114,7 @@ public final class Gerenciador {
 	public static void iniciar(MinecraftServer servidor, Modalidade nova) {
 		limpar();
 		modalidade = nova;
+		modalidade.comecar();
 		mudarFase(servidor, Fase.INTERVALO, 1);
 	}
 
@@ -124,12 +134,18 @@ public final class Gerenciador {
 		modalidade = null;
 		fase = Fase.PARADA;
 		jogadores.clear();
+		culpados.clear();
+		sorteio = Sorteio.NENHUM;
 		restam = total = 0;
 		forcado = -1;
 	}
 
 	public static Fase fase() {
 		return fase;
+	}
+
+	public static Sorteio sorteio() {
+		return sorteio;
 	}
 
 	public static Situacao situacao(ServerPlayer jogador) {
@@ -159,12 +175,29 @@ public final class Gerenciador {
 				List<ServerPlayer> vivos = participantes(servidor, Situacao.JOGANDO);
 
 				if (vivos.isEmpty()) {
-					mudarFase(servidor, Fase.INTERVALO, Config.ticks(Config.get().intervalo_segundos));
+					mudarFase(servidor, Fase.INTERVALO, modalidade.ticksDoIntervalo());
 					return;
 				}
 
 				for (ServerPlayer jogador : vivos) {
 					if (modalidade.cumpriu(jogador, resultado)) ultimoAcerto.put(jogador.getUUID(), restam);
+				}
+
+				if (restam > 0 && restam % 20 == 0) servidor.getPlayerList().getPlayers().forEach(Gerenciador::enviar);
+			}
+			case PREPARO, PROIBIDO -> {
+				List<ServerPlayer> vivos = participantes(servidor, Situacao.JOGANDO);
+
+				if (fase == Fase.PROIBIDO) {
+					for (ServerPlayer jogador : vivos) {
+						BlockState culpado = modalidade.tocando(jogador, resultado);
+						if (culpado != null) matarPorToque(jogador, culpado);
+					}
+				}
+
+				if (participantes(servidor, Situacao.JOGANDO).isEmpty()) {
+					mudarFase(servidor, Fase.INTERVALO, modalidade.ticksDoIntervalo());
+					return;
 				}
 
 				if (restam > 0 && restam % 20 == 0) servidor.getPlayerList().getPlayers().forEach(Gerenciador::enviar);
@@ -190,13 +223,14 @@ public final class Gerenciador {
 		switch (fase) {
 			case INTERVALO -> {
 				rodada++;
-				resultado = forcado >= 0 ? forcado : modalidade.sortear(SORTE);
+				sorteio = modalidade.sortear(servidor.getPlayerList().getPlayers().stream().filter(Gerenciador::podeJogar).toList(), SORTE, forcado);
+				resultado = sorteio.cor();
 				forcado = -1;
-				desvio = SORTE.nextFloat() * 0.84f - 0.42f;
+				culpados.clear();
 				voltas = 5 + SORTE.nextInt(3);
 				jogadores.clear();
 				ultimoAcerto.clear();
-		pousados.clear();
+				pousados.clear();
 
 				for (ServerPlayer jogador : servidor.getPlayerList().getPlayers()) {
 					if (podeJogar(jogador)) jogadores.put(jogador.getUUID(), Situacao.JOGANDO);
@@ -205,7 +239,15 @@ public final class Gerenciador {
 				mudarFase(servidor, Fase.GIRO, Config.ticks(config.giro_segundos));
 			}
 			case GIRO -> mudarFase(servidor, Fase.REVELACAO, Config.ticks(config.revelacao_segundos));
-			case REVELACAO -> mudarFase(servidor, Fase.DESAFIO, modalidade.ticksDoDesafio());
+			case REVELACAO -> {
+				if (modalidade.proibida()) mudarFase(servidor, Fase.PREPARO, Config.ticks(config.morte_preparo_segundos));
+				else mudarFase(servidor, Fase.DESAFIO, modalidade.ticksDoDesafio());
+			}
+			case PREPARO -> mudarFase(servidor, Fase.PROIBIDO, modalidade.ticksDoDesafio());
+			case PROIBIDO -> {
+				participantes(servidor, Situacao.JOGANDO).forEach(j -> jogadores.put(j.getUUID(), Situacao.VENCEU));
+				mudarFase(servidor, Fase.INTERVALO, modalidade.ticksDoIntervalo());
+			}
 			case DESAFIO -> mudarFase(servidor, Fase.ONDA, abrirBuracos(servidor));
 			case ONDA -> mudarFase(servidor, Fase.ABERTO, Config.ticks(config.buraco_segundos));
 			case ABERTO -> {
@@ -216,7 +258,7 @@ public final class Gerenciador {
 			case VOLTA -> {
 				buracos.forEach(Buraco::devolverTudo);
 				buracos.clear();
-				mudarFase(servidor, Fase.INTERVALO, Config.ticks(config.intervalo_segundos));
+				mudarFase(servidor, Fase.INTERVALO, modalidade.ticksDoIntervalo());
 			}
 			case PARADA -> { }
 		}
@@ -303,11 +345,30 @@ public final class Gerenciador {
 		enviar(jogador);
 	}
 
+	private static void matarPorToque(ServerPlayer jogador, BlockState culpado) {
+		culpados.put(jogador.getUUID(), BuiltInRegistries.BLOCK.getKey(culpado.getBlock()).toString());
+		Component nome = culpado.getBlock().getName();
+
+		matar(jogador, Situacao.TOCOU, new DamageSource(tipo(jogador, TOCOU)) {
+			@Override
+			public Component getLocalizedDeathMessage(LivingEntity vitima) {
+				return Component.translatable("death.attack.roletadocaos.tocou", vitima.getDisplayName(), nome);
+			}
+		});
+	}
+
+	private static Holder<DamageType> tipo(ServerPlayer jogador, ResourceKey<DamageType> dano) {
+		return jogador.level().registryAccess().lookupOrThrow(Registries.DAMAGE_TYPE).getOrThrow(dano);
+	}
+
 	private static void matar(ServerPlayer jogador, Situacao situacao, ResourceKey<DamageType> dano) {
+		matar(jogador, situacao, new DamageSource(tipo(jogador, dano)));
+	}
+
+	private static void matar(ServerPlayer jogador, Situacao situacao, DamageSource fonte) {
 		jogadores.put(jogador.getUUID(), situacao);
 		ServerLevel mundo = jogador.level();
-		jogador.hurtServer(mundo, new DamageSource(mundo.registryAccess().lookupOrThrow(Registries.DAMAGE_TYPE).getOrThrow(dano)),
-				Float.MAX_VALUE);
+		jogador.hurtServer(mundo, fonte, Float.MAX_VALUE);
 		if (jogador.isAlive()) jogador.kill(mundo);
 	}
 
@@ -315,6 +376,6 @@ public final class Gerenciador {
 		if (!ServerPlayNetworking.canSend(jogador, EstadoPayload.TYPE)) return;
 
 		ServerPlayNetworking.send(jogador, new EstadoPayload(modalidade == null ? "" : modalidade.id(), rodada, fase,
-				situacao(jogador), resultado, desvio, voltas, Math.max(0, restam), total));
+				situacao(jogador), resultado, sorteio.graus(), sorteio.fatias(), culpados.getOrDefault(jogador.getUUID(), ""), voltas, Math.max(0, restam), total));
 	}
 }

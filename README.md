@@ -5,7 +5,7 @@ Mod de Minecraft Java de desafios sorteados em uma roleta. **Perdeu, morreu.**
 ## Instalar
 
 1. Instale o [Fabric Loader](https://fabricmc.net/use/installer/) para o Minecraft **26.3**.
-2. Coloque na pasta `mods`: a **Fabric API** para 26.3 e o `roleta-do-caos-0.4.0.jar`.
+2. Coloque na pasta `mods`: a **Fabric API** para 26.3 e o `roleta-do-caos-0.5.0.jar`.
 3. Abra o jogo pelo perfil do Fabric.
 
 O `.jar` do último teste fica na ramificação [`resultados`](../../tree/resultados).
@@ -17,6 +17,7 @@ Em servidor, o mod precisa estar no servidor e em cada jogador.
 |---|---|
 | Abrir o menu | tecla **R** (dá para trocar nos Controles) |
 | Ligar a Roleta das Cores | menu ou `/roleta cores` |
+| Ligar a Roleta da Morte | menu ou `/roleta morte` |
 | Parar tudo | menu ou `/roleta stop` |
 | Mudar o tamanho do buraco | `/roleta tamanho 25` (de 4 a 48 blocos) |
 
@@ -39,6 +40,14 @@ blocos da cor sorteada. Acertou? Você sobra em uma ilha. Errou? Você cai. Se a
 - Não voltam: animais que caírem, quadros e molduras soltos. Se o jogo travar ou for encerrado à força com o buraco
   aberto, ele pode ficar no mundo. Use um mundo de teste ou uma cópia.
 
+**Roleta da Morte:** sorteia uma das cores visíveis em volta de você. A mais comum tem 55% de chance, e cada fatia tem
+o tamanho da chance dela. Você tem 5 segundos para sair de cima, e então a cor fica proibida por 1 minuto: encostou,
+morreu. Sobreviveu? Descansa 15 segundos e a roleta gira de novo, sem repetir cor.
+
+- Encostar é pisar, tocar com o corpo em paredes e tetos ou passar por dentro de plantas. Quebrar e segurar pode.
+- A pontinha do pé no bloco vizinho não mata: vale o bloco que está te segurando.
+- Quando todas as cores do lugar já saíram, a lista recomeça, mas nunca com a mesma cor duas vezes seguidas.
+
 ## Configurar
 
 `config/roletadocaos.json` (reinicie o jogo depois de mudar):
@@ -48,6 +57,9 @@ blocos da cor sorteada. Acertou? Você sobra em uma ilha. Errou? Você cai. Se a
 | `giro_segundos` | 6 | duração do giro |
 | `revelacao_segundos` | 2 | tempo mostrando a cor antes de valer |
 | `cores_desafio_segundos` | 15 | tempo para achar a cor |
+| `morte_preparo_segundos` | 5 | Roleta da Morte: tempo para sair de cima da cor |
+| `morte_segundos` | 60 | Roleta da Morte: quanto tempo a cor fica proibida |
+| `morte_intervalo_segundos` | 15 | Roleta da Morte: descanso entre uma cor e outra |
 | `buraco_segundos` | 10 | quanto tempo o buraco fica aberto |
 | `intervalo_segundos` | 3 | pausa antes do próximo giro |
 | `buraco_tamanho` | 25 | lado da área que some, em blocos (4 a 48) |
@@ -66,4 +78,4 @@ blocos da cor sorteada. Acertou? Você sobra em uma ilha. Errou? Você cai. Se a
 
 ## Falta fazer
 
-Roleta da Morte, Roleta dos Blocos e Roleta de Crafting.
+Roleta dos Blocos e Roleta de Crafting.

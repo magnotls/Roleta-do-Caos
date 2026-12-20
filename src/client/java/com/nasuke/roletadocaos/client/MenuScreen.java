@@ -26,7 +26,7 @@ public class MenuScreen extends Screen {
 		int x = width / 2 - l - 4;
 		int y = Math.max(40, height / 2 - a - 10);
 		addRenderableWidget(new Cartao(x, y, l, a, "CORES", "COLORS", "Ache a cor e pise nela", null, "roleta cores"));
-		addRenderableWidget(new Cartao(x + l + 8, y, l, a, "MORTE", "DEATH", "Fuja da cor sorteada", Items.WITHER_SKELETON_SKULL, null));
+		addRenderableWidget(new Cartao(x + l + 8, y, l, a, "MORTE", "DEATH", "Não toque na cor", Items.WITHER_SKELETON_SKULL, "roleta morte"));
 		addRenderableWidget(new Cartao(x, y + a + 8, l, a, "BLOCOS", "BLOCKS", "Ache o bloco e pise nele", Items.GRASS_BLOCK, null));
 		addRenderableWidget(new Cartao(x + l + 8, y + a + 8, l, a, "FABRICAR", "CRAFTING", "Fabrique o item a tempo", Items.CRAFTING_TABLE, null));
 		addRenderableWidget(new Cartao(width / 2 - 70, y + 2 * a + 18, 140, 22, "PARAR / STOP", null, null, null, "roleta stop"));

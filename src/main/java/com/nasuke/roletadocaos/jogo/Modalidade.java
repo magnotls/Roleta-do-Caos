@@ -1,5 +1,7 @@
 package com.nasuke.roletadocaos.jogo;
 
+import java.util.List;
+
 import net.minecraft.core.BlockPos;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.util.RandomSource;
@@ -10,13 +12,34 @@ import net.minecraft.world.level.block.state.BlockState;
 public interface Modalidade {
 	String id();
 
-	int sortear(RandomSource sorte);
+	/** Chamado quando a roleta é ligada: esquece o que houve na partida anterior. */
+	default void comecar() {
+	}
+
+	/** @param forcado cor obrigatória (só nos testes) ou -1 */
+	Sorteio sortear(List<ServerPlayer> jogadores, RandomSource sorte, int forcado);
 
 	int ticksDoDesafio();
 
+	int ticksDoIntervalo();
+
+	/** Verdadeiro nas roletas em que a cor sorteada é para evitar. */
+	default boolean proibida() {
+		return false;
+	}
+
 	/** Verdadeiro quando o jogador está cumprindo o desafio agora. O que vale é a resposta no zero. */
-	boolean cumpriu(ServerPlayer jogador, int resultado);
+	default boolean cumpriu(ServerPlayer jogador, int resultado) {
+		return true;
+	}
 
 	/** Verdadeiro para os blocos que a onda deixa no lugar. */
-	boolean fica(BlockState bloco, BlockGetter mundo, BlockPos pos, int resultado);
+	default boolean fica(BlockState bloco, BlockGetter mundo, BlockPos pos, int resultado) {
+		return true;
+	}
+
+	/** Bloco proibido em que o jogador está encostando, ou nulo. */
+	default BlockState tocando(ServerPlayer jogador, int resultado) {
+		return null;
+	}
 }

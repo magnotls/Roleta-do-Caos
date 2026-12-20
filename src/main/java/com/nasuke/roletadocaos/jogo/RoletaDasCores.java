@@ -1,5 +1,7 @@
 package com.nasuke.roletadocaos.jogo;
 
+import java.util.List;
+
 import net.minecraft.core.BlockPos;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.util.RandomSource;
@@ -23,8 +25,14 @@ public final class RoletaDasCores implements Modalidade {
 	}
 
 	@Override
-	public int sortear(RandomSource sorte) {
-		return sorte.nextInt(Cor.TODAS.length);
+	public Sorteio sortear(List<ServerPlayer> jogadores, RandomSource sorte, int forcado) {
+		int cor = forcado >= 0 ? forcado : sorte.nextInt(Cor.TODAS.length);
+		return new Sorteio(cor, 30 * (cor + sorte.nextFloat() * 0.84f - 0.42f), List.of());
+	}
+
+	@Override
+	public int ticksDoIntervalo() {
+		return Config.ticks(Config.get().intervalo_segundos);
 	}
 
 	@Override

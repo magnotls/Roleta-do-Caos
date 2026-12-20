@@ -24,6 +24,11 @@ public class Config {
 	/** Quanto tempo o buraco fica aberto antes de o mundo voltar. */
 	public double buraco_segundos = 10;
 	public double intervalo_segundos = 3;
+	/** Roleta da Morte: tempo para sair de cima da cor antes de valer. */
+	public double morte_preparo_segundos = 5;
+	/** Roleta da Morte: por quanto tempo a cor fica proibida. */
+	public double morte_segundos = 60;
+	public double morte_intervalo_segundos = 15;
 	/** Lado do quadrado que some em volta de cada jogador, em blocos. 16 = uma chunk, 32 = quatro chunks. */
 	public int buraco_tamanho = 25;
 	/** Quem cai no buraco renasce com os itens e a experiência. */
@@ -89,6 +94,9 @@ public class Config {
 		giro_segundos = Math.clamp(giro_segundos, 2, 30);
 		revelacao_segundos = Math.clamp(revelacao_segundos, 0.5, 15);
 		cores_desafio_segundos = Math.clamp(cores_desafio_segundos, 3, 3600);
+		morte_preparo_segundos = Math.clamp(morte_preparo_segundos, 0.5, 60);
+		morte_segundos = Math.clamp(morte_segundos, 3, 3600);
+		morte_intervalo_segundos = Math.clamp(morte_intervalo_segundos, 0.5, 600);
 		buraco_segundos = Math.clamp(buraco_segundos, 1, 300);
 		buraco_tamanho = Math.clamp(buraco_tamanho, 4, 48);
 		intervalo_segundos = Math.clamp(intervalo_segundos, 0.5, 600);

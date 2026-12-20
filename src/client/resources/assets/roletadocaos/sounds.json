@@ -29,6 +29,11 @@
 			"roletadocaos:passar"
 		]
 	},
+	"proibido": {
+		"sounds": [
+			"roletadocaos:proibido"
+		]
+	},
 	"relogio": {
 		"sounds": [
 			"roletadocaos:relogio"

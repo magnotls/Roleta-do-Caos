@@ -4,5 +4,6 @@
 	"death.attack.roletadocaos.roleta": "%1$s was punished by the Wheel of Chaos",
 	"death.attack.roletadocaos.roleta.player": "%1$s was punished by the Wheel of Chaos",
 	"death.attack.roletadocaos.esmagado": "%1$s was crushed when the world came back",
-	"death.attack.roletadocaos.esmagado.player": "%1$s was crushed when the world came back"
+	"death.attack.roletadocaos.esmagado.player": "%1$s was crushed when the world came back",
+	"death.attack.roletadocaos.tocou": "%1$s touched %2$s"
 }

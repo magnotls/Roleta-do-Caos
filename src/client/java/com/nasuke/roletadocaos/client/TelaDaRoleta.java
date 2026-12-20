@@ -1,11 +1,17 @@
 package com.nasuke.roletadocaos.client;
 
+import java.util.Locale;
+
 import net.minecraft.client.DeltaTracker;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.client.renderer.RenderPipelines;
+import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.resources.Identifier;
 import net.minecraft.util.Mth;
 import net.minecraft.util.Util;
+import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.level.block.Block;
+import net.minecraft.world.level.block.Blocks;
 
 import com.nasuke.roletadocaos.Config;
 import com.nasuke.roletadocaos.cor.Cor;
@@ -56,7 +62,9 @@ final class TelaDaRoleta {
 	}
 
 	private static int fatiaNoTopo(float angulo) {
-		return Math.round(EstadoCliente.modulo(-angulo) / 30f) % 12;
+		EstadoPayload e = EstadoCliente.atual;
+		float graus = EstadoCliente.modulo(-angulo);
+		return e == null || e.fatias().isEmpty() ? Math.round(graus / 30f) % 12 : DiscoDinamico.fatiaEm(e.fatias(), graus);
 	}
 
 	static void desenhar(GuiGraphicsExtractor g, DeltaTracker relogio) {
@@ -72,7 +80,9 @@ final class TelaDaRoleta {
 				float angulo = angulo(t / e.total());
 				tiques(angulo);
 				roleta(g, angulo, Desenho.pop(t / 9f), false, t);
-				titulo(g, "ROLETA DAS CORES", "COLOR WHEEL", Math.min(1, t / 8f));
+				float a = Math.min(1, t / 8f);
+				if (EstadoCliente.morte()) titulo(g, "ROLETA DA MORTE", "DEATH WHEEL", 0xFF4A4A, a);
+				else titulo(g, "ROLETA DAS CORES", "COLOR WHEEL", 0xFFCC33, a);
 			}
 			case REVELACAO -> {
 				roleta(g, EstadoCliente.anguloFinal, 1, true, t);
@@ -81,6 +91,13 @@ final class TelaDaRoleta {
 			case DESAFIO -> {
 				if (t < 7) roleta(g, EstadoCliente.anguloFinal, 1 - Desenho.suave(t / 7f), true, 20);
 				if (e.situacao() == Situacao.JOGANDO) desafio(g, e, cor, t);
+			}
+			case PREPARO -> {
+				if (t < 7) roleta(g, EstadoCliente.anguloFinal, 1 - Desenho.suave(t / 7f), true, 20);
+				if (e.situacao() == Situacao.JOGANDO) preparo(g, e, cor, t);
+			}
+			case PROIBIDO -> {
+				if (e.situacao() == Situacao.JOGANDO) proibido(g, e, cor, t);
 			}
 			case ONDA -> {
 				if (e.situacao() == Situacao.PERDEU) errou(g, t);
@@ -96,6 +113,7 @@ final class TelaDaRoleta {
 				}
 			}
 			case INTERVALO -> {
+				if (EstadoCliente.morte() && e.situacao() == Situacao.VENCEU) vitoria(g, "SALVO!", "YOU ARE SAFE!", t, e.rodada());
 				if (e.situacao() == Situacao.QUASE) vitoria(g, "ESCAPOU!", "YOU ESCAPED!", t, e.rodada());
 			}
 			default -> { }
@@ -140,7 +158,9 @@ final class TelaDaRoleta {
 		float lado = lado(g);
 		float pulso = 0.5f + 0.5f * Mth.sin(t * 0.55f);
 		int fatia = fatiaNoTopo(angulo);
-		int brilho = revelada ? Cor.TODAS[fatia].rgb : 0xFFC84A;
+		boolean dinamico = EstadoCliente.atual != null && !EstadoCliente.atual.fatias().isEmpty();
+		int corDaFatia = dinamico ? EstadoCliente.atual.fatias().get(fatia).cor() : fatia;
+		int brilho = revelada ? Cor.TODAS[corDaFatia].rgb : dinamico ? 0xFF3030 : 0xFFC84A;
 
 		g.pose().pushMatrix();
 		g.pose().translate(g.guiWidth() / 2f, centroDaRoleta(g));
@@ -152,14 +172,19 @@ final class TelaDaRoleta {
 				Desenho.alfa(brilho, revelada ? 0.55f + 0.35f * pulso : 0.35f));
 		g.pose().popMatrix();
 
-		Desenho.quadro(g, DISCO, lado, angulo, 0xFFFFFFFF);
-		float anguloDaFatia = angulo + fatia * 30f;
-
-		if (revelada) {
-			Desenho.quadro(g, SOMBRA, lado, anguloDaFatia, Desenho.alfa(0xFFFFFF, Math.min(1, t / 5f)));
-			Desenho.quadro(g, FATIA, lado, anguloDaFatia, Desenho.alfa(0xFFFFFF, Math.max(0.22f * pulso, 1 - t / 6f)));
+		if (dinamico) {
+			Desenho.quadro(g, DiscoDinamico.DISCO, lado, angulo, 0xFFFFFFFF);
+			if (revelada) Desenho.quadro(g, DiscoDinamico.SOMBRA, lado, angulo, Desenho.alfa(0xFFFFFF, Math.min(1, t / 5f) * (0.85f + 0.15f * pulso)));
 		} else {
-			Desenho.quadro(g, FATIA, lado, anguloDaFatia, Desenho.alfa(0xFFFFFF, 0.42f));
+			Desenho.quadro(g, DISCO, lado, angulo, 0xFFFFFFFF);
+			float anguloDaFatia = angulo + fatia * 30f;
+
+			if (revelada) {
+				Desenho.quadro(g, SOMBRA, lado, anguloDaFatia, Desenho.alfa(0xFFFFFF, Math.min(1, t / 5f)));
+				Desenho.quadro(g, FATIA, lado, anguloDaFatia, Desenho.alfa(0xFFFFFF, Math.max(0.22f * pulso, 1 - t / 6f)));
+			} else {
+				Desenho.quadro(g, FATIA, lado, anguloDaFatia, Desenho.alfa(0xFFFFFF, 0.42f));
+			}
 		}
 
 		int quadro = (int) (revelada ? t / 3 : t / 5) & 1;
@@ -176,11 +201,11 @@ final class TelaDaRoleta {
 		g.pose().popMatrix();
 	}
 
-	private static void titulo(GuiGraphicsExtractor g, String pt, String en, float a) {
+	private static void titulo(GuiGraphicsExtractor g, String pt, String en, int rgb, float a) {
 		float x = g.guiWidth() / 2f;
 		float u = ui(g);
 		float topo = Math.max(4, centroDaRoleta(g) - lado(g) / 2 - 27 * u);
-		Desenho.contornado(g, pt, x, topo, 1.5f * u, Desenho.alfa(0xFFCC33, a), faixa(g) * 0.92f);
+		Desenho.contornado(g, pt, x, topo, 1.5f * u, Desenho.alfa(rgb, a), faixa(g) * 0.92f);
 		Desenho.contornado(g, en, x, topo + 14 * u, u, Desenho.alfa(0xFFFFFF, a), faixa(g) * 0.92f);
 	}
 
@@ -229,6 +254,60 @@ final class TelaDaRoleta {
 		g.pose().popMatrix();
 
 		nome(g, cor, 46, 1.7f);
+		g.pose().popMatrix();
+	}
+
+	/** "Não toque no verde!" no meio da tela, com os segundos para sair de cima. */
+	private static void preparo(GuiGraphicsExtractor g, EstadoPayload e, Cor cor, float t) {
+		float restam = Math.max(0, e.total() - t);
+		int segundos = Mth.ceil(restam / 20f);
+		float batida = 1 - (restam / 20f - (segundos - 1));
+		bordaVermelha(g, 0.15f + 0.30f * (1 - batida));
+		blocoDoTempo(g, e, cor, t, 0xFFFF3B3B, 1.18f - 0.18f * Desenho.suave(batida * 3));
+
+		float u = ui(g);
+		float max = faixa(g) / u * 0.94f;
+		g.pose().pushMatrix();
+		g.pose().translate(g.guiWidth() / 2f, g.guiHeight() * 0.36f);
+		g.pose().scale(u * Math.max(0.01f, Desenho.pop((t - 4) / 9f)));
+		Desenho.contornado(g, "NÃO TOQUE NO", 0, -24, 1.5f, 0xFFFF4A4A, max);
+		Desenho.contornado(g, cor.pt + "!", 0, -9, 2.8f, claro(cor), max);
+		Desenho.contornado(g, "DON'T TOUCH " + cor.en + "!", 0, 18, 1.1f, 0xFFFFFFFF, max);
+		g.pose().popMatrix();
+	}
+
+	/** Enquanto a cor está proibida: pequeno e no alto, para a gameplay aparecer. */
+	private static void proibido(GuiGraphicsExtractor g, EstadoPayload e, Cor cor, float t) {
+		blocoDoTempo(g, e, cor, t + 100, 0xFFFF3B3B, 1);
+		float u = ui(g);
+		float max = faixa(g) / u * 0.92f;
+		g.pose().pushMatrix();
+		g.pose().translate(g.guiWidth() / 2f, u * 9);
+		g.pose().scale(u);
+		Desenho.contornado(g, "NÃO TOQUE NO", 0, 46, 0.9f, 0xFFFF5A5A, max);
+		nome(g, cor, 56, 1.5f);
+		g.pose().popMatrix();
+
+		if (t < 24) {
+			float a = Math.min(1, (24 - t) / 8f);
+			bordaVermelha(g, 0.5f * a);
+			g.pose().pushMatrix();
+			g.pose().translate(0, g.guiHeight() * 0.13f);
+			cartaz(g, "VALENDO!", "GO!", 0xFF4A4A, a, Math.max(0.01f, Desenho.pop((t + 1) / 7f)), 0, 0);
+			g.pose().popMatrix();
+		}
+	}
+
+	private static void blocoDoTempo(GuiGraphicsExtractor g, EstadoPayload e, Cor cor, float entrada, int borda, float escala) {
+		float restam = Math.max(0, e.total() - EstadoCliente.passados);
+		float u = ui(g);
+		g.pose().pushMatrix();
+		g.pose().translate(g.guiWidth() / 2f, u * (29 - 90 * (1 - Desenho.pop((entrada - 3) / 9f))));
+		g.pose().scale(u * escala);
+		g.fill(-23, -23, 23, 23, 0xFF0E0B14);
+		g.fill(-22, -22, 22, 22, borda);
+		bloco(g, cor, restam / Math.max(1, e.total()));
+		Desenho.contornado(g, Integer.toString(Mth.ceil(restam / 20f)), 1, -9, 2.4f, 0xFFFFFFFF, 36);
 		g.pose().popMatrix();
 	}
 
@@ -302,16 +381,29 @@ final class TelaDaRoleta {
 
 	/** Carimbo por cima da tela de morte, abaixo dos botões. */
 	static void carimboDeMorte(GuiGraphicsExtractor g) {
-		if (EstadoCliente.atual == null || EstadoCliente.atual.situacao() != Situacao.ESMAGADO) return;
+		EstadoPayload e = EstadoCliente.atual;
+		if (e == null || e.situacao() != Situacao.ESMAGADO && e.situacao() != Situacao.TOCOU) return;
 		float t = EstadoCliente.desdeSituacao;
 		float u = ui(g);
 		float max = faixa(g) / u * 0.92f;
 		g.pose().pushMatrix();
-		g.pose().translate(g.guiWidth() / 2f, g.guiHeight() * 0.86f);
+		g.pose().translate(g.guiWidth() / 2f, g.guiHeight() * 0.87f);
 		g.pose().rotate(-0.06f);
 		g.pose().scale(u * (3 - 2 * Desenho.suave(t / 6f)));
-		Desenho.contornado(g, "ESMAGADO!", 0, -14, 2.6f, 0xFFFF4040, max);
-		Desenho.contornado(g, "CRUSHED!", 0, 11, 1.2f, 0xFFFFFFFF, max);
+
+		if (e.situacao() == Situacao.ESMAGADO) {
+			Desenho.contornado(g, "ESMAGADO!", 0, -14, 2.6f, 0xFFFF4040, max);
+			Desenho.contornado(g, "CRUSHED!", 0, 11, 1.2f, 0xFFFFFFFF, max);
+		} else {
+			Block bloco = BuiltInRegistries.BLOCK.getOptional(Identifier.parse(e.culpado())).orElse(Blocks.AIR);
+			ItemStack item = new ItemStack(bloco);
+			float desvio = item.isEmpty() ? 0 : 11;
+			if (!item.isEmpty()) g.fakeItem(item, -50, -25);
+			Desenho.contornado(g, "VOCÊ TOCOU EM", desvio, -20, 1.1f, 0xFFFFFFFF, max - 22);
+			Desenho.contornado(g, bloco.getName().getString().toUpperCase(Locale.ROOT), 0, -7, 2, claro(Cor.TODAS[Mth.clamp(e.resultado(), 0, 11)]), max);
+			Desenho.contornado(g, "YOU TOUCHED IT!", 0, 13, 0.9f, 0xFFFFFFFF, max);
+		}
+
 		g.pose().popMatrix();
 	}
 
@@ -351,7 +443,7 @@ final class TelaDaRoleta {
 		}
 	}
 
-	private static float ruido(int n) {
+	static float ruido(int n) {
 		n = n * 0x9E3779B1;
 		n ^= n >>> 15;
 		n *= 0x85EBCA77;
