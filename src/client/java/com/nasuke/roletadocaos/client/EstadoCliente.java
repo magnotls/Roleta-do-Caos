@@ -39,6 +39,8 @@ final class EstadoCliente {
 
 		if (antes == null || antes.situacao() != novo.situacao() || antes.rodada() != novo.rodada()) {
 			desdeSituacao = 0;
+			if (novo.situacao() == Situacao.QUASE) Sons.REVELAR.tocar(1.25f, 1);
+			if (novo.situacao() == Situacao.ESMAGADO) Sons.DERROTA.tocar(0.8f, 1);
 		}
 
 		atual = novo;
@@ -62,6 +64,9 @@ final class EstadoCliente {
 				if (novo.situacao() == Situacao.VENCEU) Sons.VITORIA.tocar();
 			}
 			case VOLTA -> Sons.VOLTAR.tocar();
+			case INTERVALO -> {
+				if (novo.situacao() == Situacao.QUASE) Sons.VITORIA.tocar();
+			}
 			default -> { }
 		}
 	}
@@ -75,7 +80,8 @@ final class EstadoCliente {
 		passados++;
 		desdeSituacao++;
 
-		if (atual.fase() == Fase.DESAFIO && atual.situacao() == Situacao.JOGANDO) {
+		if (atual.fase() == Fase.DESAFIO && atual.situacao() == Situacao.JOGANDO
+				|| atual.fase() == Fase.ABERTO && atual.situacao() == Situacao.QUASE) {
 			int restam = atual.total() - passados;
 
 			if (restam > 0 && restam % 20 == 0) {

@@ -33,6 +33,7 @@ import com.nasuke.roletadocaos.rede.EstadoPayload;
  */
 public final class Gerenciador {
 	public static final ResourceKey<DamageType> DANO = ResourceKey.create(Registries.DAMAGE_TYPE, RoletaDoCaos.id("roleta"));
+	private static final ResourceKey<DamageType> ESMAGADO = ResourceKey.create(Registries.DAMAGE_TYPE, RoletaDoCaos.id("esmagado"));
 	/** Estar no ar por até meio segundo no zero ainda conta o último bloco pisado. */
 	private static final int TOLERANCIA_PULO = 10;
 	private static final String MANTER = "roletadocaos.manter_itens";
@@ -65,7 +66,7 @@ public final class Gerenciador {
 		ServerLivingEntityEvents.AFTER_DEATH.register((entidade, fonte) -> {
 			// Qualquer morte no meio da rodada é derrota, até a de quem escorregou da ilha.
 			if (entidade instanceof ServerPlayer jogador && fase != Fase.INTERVALO && jogadores.containsKey(jogador.getUUID())) {
-				jogadores.put(jogador.getUUID(), Situacao.PERDEU);
+				if (situacao(jogador) != Situacao.ESMAGADO) jogadores.put(jogador.getUUID(), Situacao.PERDEU);
 				enviar(jogador);
 			}
 		});
@@ -171,9 +172,7 @@ public final class Gerenciador {
 			case ABERTO -> engolir(servidor, Integer.MAX_VALUE);
 			case VOLTA -> {
 				buracos.forEach(b -> b.tickDaVolta(passados));
-				for (Buraco b : buracos) servidor.getPlayerList().getPlayers().forEach(j -> {
-					if (j.isAlive()) b.desenterrar(j);
-				});
+				fecharEmCima(servidor);
 			}
 			default -> { }
 		}
@@ -205,8 +204,8 @@ public final class Gerenciador {
 			case DESAFIO -> mudarFase(servidor, Fase.ONDA, abrirBuracos(servidor));
 			case ONDA -> mudarFase(servidor, Fase.ABERTO, Config.ticks(config.buraco_segundos));
 			case ABERTO -> {
-				// Ninguém que errou passa daqui, nem voando.
-				participantes(servidor, Situacao.PERDEU).forEach(Gerenciador::matar);
+				// Quem errou e nem aterrissou na cor não passa daqui.
+				participantes(servidor, Situacao.PERDEU).forEach(j -> matar(j, Situacao.PERDEU, DANO));
 				mudarFase(servidor, Fase.VOLTA, Buraco.TICKS_VOLTA);
 			}
 			case VOLTA -> {
@@ -248,12 +247,23 @@ public final class Gerenciador {
 	}
 
 	private static void engolir(MinecraftServer servidor, int tick) {
+		for (ServerPlayer jogador : participantes(servidor, Situacao.VENCEU)) {
+			// Escorregou da ilha: agora está na mesma situação de quem errou.
+			if (buracos.stream().anyMatch(b -> b.caiuDentro(jogador))) mudarSituacao(jogador, Situacao.PERDEU);
+		}
+
+		for (ServerPlayer jogador : participantes(servidor, Situacao.PERDEU)) {
+			if (modalidade.cumpriu(jogador, resultado)) mudarSituacao(jogador, Situacao.QUASE);
+		}
+
 		for (ServerPlayer jogador : participantes(servidor, Situacao.PERDEU)) {
 			buracos.stream().filter(b -> b.mundo == jogador.level()).findFirst().ifPresent(b -> b.perseguir(jogador, tick));
 		}
 
 		for (ServerPlayer jogador : servidor.getPlayerList().getPlayers().toArray(ServerPlayer[]::new)) {
-			if (podeJogar(jogador) && jogadores.containsKey(jogador.getUUID()) && jogador.getY() < jogador.level().getMinY() - 24) matar(jogador);
+			if (podeJogar(jogador) && jogadores.containsKey(jogador.getUUID()) && jogador.getY() < jogador.level().getMinY() - 24) {
+				matar(jogador, Situacao.PERDEU, DANO);
+			}
 		}
 	}
 
@@ -267,10 +277,28 @@ public final class Gerenciador {
 		return jogador.isAlive() && !jogador.isSpectator();
 	}
 
-	private static void matar(ServerPlayer jogador) {
-		jogadores.put(jogador.getUUID(), Situacao.PERDEU);
+	/** O mundo voltando: esmaga quem errou e ainda está no caminho; os outros são levados para cima. */
+	private static void fecharEmCima(MinecraftServer servidor) {
+		for (ServerPlayer jogador : servidor.getPlayerList().getPlayers().toArray(ServerPlayer[]::new)) {
+			if (!podeJogar(jogador)) continue;
+
+			if (situacao(jogador) != Situacao.QUASE) {
+				buracos.forEach(b -> b.desenterrar(jogador));
+			} else if (buracos.stream().anyMatch(b -> b.soterrado(jogador))) {
+				matar(jogador, Situacao.ESMAGADO, ESMAGADO);
+			}
+		}
+	}
+
+	private static void mudarSituacao(ServerPlayer jogador, Situacao nova) {
+		jogadores.put(jogador.getUUID(), nova);
+		enviar(jogador);
+	}
+
+	private static void matar(ServerPlayer jogador, Situacao situacao, ResourceKey<DamageType> dano) {
+		jogadores.put(jogador.getUUID(), situacao);
 		ServerLevel mundo = jogador.level();
-		jogador.hurtServer(mundo, new DamageSource(mundo.registryAccess().lookupOrThrow(Registries.DAMAGE_TYPE).getOrThrow(DANO)),
+		jogador.hurtServer(mundo, new DamageSource(mundo.registryAccess().lookupOrThrow(Registries.DAMAGE_TYPE).getOrThrow(dano)),
 				Float.MAX_VALUE);
 		if (jogador.isAlive()) jogador.kill(mundo);
 	}

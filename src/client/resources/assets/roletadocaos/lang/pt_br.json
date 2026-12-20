@@ -2,5 +2,7 @@
 	"key.category.roletadocaos.geral": "Roleta do Caos",
 	"key.roletadocaos.menu": "Abrir o menu das roletas",
 	"death.attack.roletadocaos.roleta": "%1$s foi punido pela Roleta do Caos",
-	"death.attack.roletadocaos.roleta.player": "%1$s foi punido pela Roleta do Caos"
+	"death.attack.roletadocaos.roleta.player": "%1$s foi punido pela Roleta do Caos",
+	"death.attack.roletadocaos.esmagado": "%1$s foi esmagado quando o mundo voltou",
+	"death.attack.roletadocaos.esmagado.player": "%1$s foi esmagado quando o mundo voltou"
 }

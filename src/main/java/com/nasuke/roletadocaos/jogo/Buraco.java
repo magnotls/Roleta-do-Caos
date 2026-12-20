@@ -48,6 +48,7 @@ final class Buraco {
 	/** Posições a apagar em cada tick da onda. */
 	private final List<LongArrayList> onda = new ArrayList<>();
 	private final int tickDoCentro;
+	private final int chao;
 	private final List<Guardado> guardados = new ArrayList<>();
 	private List<List<Guardado>> volta;
 
@@ -62,7 +63,7 @@ final class Buraco {
 		BlockPos centro = jogador.blockPosition();
 		minX = centro.getX() - lado / 2;
 		minZ = centro.getZ() - lado / 2;
-		int chao = centro.getY() - 1;
+		chao = centro.getY() - 1;
 		int fundo = mundo.getMinY();
 		int raio = lado / 2;
 		int topo = chao;
@@ -111,12 +112,12 @@ final class Buraco {
 		LongArrayList lista = onda.get(tick);
 		int cadaQuantos = Math.max(1, lista.size() / 10);
 
-		for (int i = 0; i < lista.size(); i++) apagar(lista.getLong(i), false, i % cadaQuantos == 0);
+		for (int i = 0; i < lista.size(); i++) apagar(lista.getLong(i), i % cadaQuantos == 0);
 		lista.clear();
 	}
 
 	/**
-	 * Quem errou não tem para onde fugir: o chão some embaixo dele, mesmo da cor certa e mesmo fora da área.
+	 * Quem errou não escapa correndo: o chão some embaixo dele até fora da área. A cor sorteada nunca some.
 	 */
 	void perseguir(ServerPlayer jogador, int tick) {
 		BlockPos pe = jogador.blockPosition();
@@ -126,16 +127,16 @@ final class Buraco {
 
 		for (int y = pe.getY(); y >= Math.max(mundo.getMinY(), pe.getY() - profundidade); y--) {
 			for (int x = -2; x <= 2; x++) {
-				for (int z = -2; z <= 2; z++) apagar(pos.set(pe.getX() + x, y, pe.getZ() + z).asLong(), true, false);
+				for (int z = -2; z <= 2; z++) apagar(pos.set(pe.getX() + x, y, pe.getZ() + z).asLong(), false);
 			}
 		}
 	}
 
-	private void apagar(long onde, boolean atePintado, boolean comParticula) {
+	private void apagar(long onde, boolean comParticula) {
 		if (protegidos.contains(onde)) return;
 		BlockPos pos = BlockPos.of(onde);
 		BlockState estado = mundo.getBlockState(pos);
-		if (estado.isAir() || !atePintado && modalidade.fica(estado, mundo, pos, resultado)) return;
+		if (estado.isAir() || modalidade.fica(estado, mundo, pos, resultado)) return;
 
 		BlockEntity entidade = estado.hasBlockEntity() ? mundo.getBlockEntity(pos) : null;
 		guardados.add(new Guardado(onde, estado, entidade == null ? null : entidade.saveWithFullMetadata(mundo.registryAccess())));
@@ -150,6 +151,17 @@ final class Buraco {
 	boolean contem(BlockPos pos, int folga) {
 		return pos.getX() >= minX - folga && pos.getX() < minX + lado + folga
 				&& pos.getZ() >= minZ - folga && pos.getZ() < minZ + lado + folga;
+	}
+
+	/** Verdadeiro para quem despencou para dentro do buraco. */
+	boolean caiuDentro(ServerPlayer jogador) {
+		return jogador.level() == mundo && contem(jogador.blockPosition(), 0) && jogador.getY() < chao - 1.5;
+	}
+
+	/** Verdadeiro quando algum bloco ocupa o corpo do jogador. */
+	boolean soterrado(ServerPlayer jogador) {
+		return jogador.level() == mundo && contem(jogador.blockPosition(), 3)
+				&& !mundo.noCollision(jogador, jogador.getBoundingBox().deflate(0.1));
 	}
 
 	/** Leva para a beirada quem renascer dentro do buraco. */

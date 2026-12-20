@@ -5,7 +5,7 @@ Mod de Minecraft Java de desafios sorteados em uma roleta. **Perdeu, morreu.**
 ## Instalar
 
 1. Instale o [Fabric Loader](https://fabricmc.net/use/installer/) para o Minecraft **26.3**.
-2. Coloque na pasta `mods`: a **Fabric API** para 26.3 e o `roleta-do-caos-0.2.0.jar`.
+2. Coloque na pasta `mods`: a **Fabric API** para 26.3 e o `roleta-do-caos-0.3.0.jar`.
 3. Abra o jogo pelo perfil do Fabric.
 
 O `.jar` do último teste fica na ramificação [`resultados`](../../tree/resultados).
@@ -24,11 +24,13 @@ O dono do mundo pode usar os comandos mesmo sem cheats. Em servidores, só opera
 
 **Roleta das Cores:** sorteia uma entre 12 cores, todas com a mesma chance. Você tem 15 segundos, e o que vale é
 **onde você está quando chega a zero**. Aí o mundo em volta some, camada por camada, até a bedrock, e só ficam os
-blocos da cor sorteada. Acertou? Você sobra em uma ilha. Errou? O chão some embaixo de você e o void faz o resto.
-Depois de 10 segundos tudo volta como era, e a roleta gira de novo.
+blocos da cor sorteada. Acertou? Você sobra em uma ilha. Errou? Você cai. Se aterrissar vivo em um bloco da cor, foi
+**quase**: você tem até o mundo voltar para sair do buraco, ou morre esmagado. Se não, o void faz o resto. Depois de
+10 segundos tudo volta como era, e a roleta gira de novo.
 
+- A cor sorteada nunca quebra, para ninguém. O dano de queda é o normal do jogo.
 - Todos os jogadores participam do mesmo sorteio, cada um com o seu buraco. Espectadores ficam de fora.
-- Quem cai no buraco não perde itens nem experiência.
+- Quem morre no buraco não perde itens nem experiência.
 - A cor é a que o bloco aparenta, não a do nome: terracota ciano, por exemplo, conta como cinza.
 - Vidro comum não tem cor. Estar na água conta como azul, e na lava, como laranja.
 - Pular na hora do zero vale pelo último bloco pisado, até meio segundo antes.

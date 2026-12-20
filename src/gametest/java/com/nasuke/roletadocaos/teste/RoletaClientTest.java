@@ -73,6 +73,8 @@ public class RoletaClientTest implements FabricClientGameTest {
 				m.setBlockAndUpdate(p.below(), Blocks.REDSTONE_BLOCK.defaultBlockState());
 				m.setBlockAndUpdate(p.offset(3, 0, 0), Blocks.CHEST.defaultBlockState());
 				((Container) m.getBlockEntity(p.offset(3, 0, 0))).setItem(5, new ItemStack(Items.DIAMOND, 7));
+				// Um pouco de diorito lá embaixo, para o branco ter onde cair.
+				BlockPos.betweenClosed(p.offset(-2, -9, -2), p.offset(2, -9, 2)).forEach(b -> m.setBlockAndUpdate(b, Blocks.DIORITE.defaultBlockState()));
 				j.teleportTo(p.getX() + 0.5, p.getY(), p.getZ() + 0.5);
 				j.getInventory().add(new ItemStack(Items.EMERALD, 3));
 				return p;
@@ -124,9 +126,10 @@ public class RoletaClientTest implements FabricClientGameTest {
 			fase(s, Fase.INTERVALO);
 			conferir(s, centro, antes, "depois da vitória");
 
-			// 2. Cinza: há pedra logo abaixo, mas quem errou cai mesmo assim
+			// 2. Rosa: nada em volta é rosa, então cai até o void
+			voltarAoCentro(s, centro);
 			c.getInput().resizeWindow(608, 1080);
-			s.runOnServer(x -> Gerenciador.forcarProximo(Cor.CINZA.ordinal()));
+			s.runOnServer(x -> Gerenciador.forcarProximo(Cor.ROSA.ordinal()));
 			fase(s, Fase.GIRO);
 			c.waitTicks(50);
 			c.takeScreenshot("vertical_giro");
@@ -152,7 +155,50 @@ public class RoletaClientTest implements FabricClientGameTest {
 			fase(s, Fase.INTERVALO);
 			conferir(s, centro, antes, "depois da derrota");
 
-			// 3. Parar com o buraco aberto devolve tudo na hora e não mata
+			// 3. Branco: cai no diorito, sobrevive e é esmagado quando o mundo volta
+			voltarAoCentro(s, centro);
+			s.runOnServer(x -> Gerenciador.forcarProximo(Cor.BRANCO.ordinal()));
+			fase(s, Fase.ONDA);
+			s.waitFor(x -> Gerenciador.situacao(jogador(x)) == Situacao.QUASE, 120);
+			passo("aterrissou em Y " + s.computeOnServer(x -> jogador(x).getY()) + " com vida " + s.computeOnServer(x -> jogador(x).getHealth()));
+			exigir(s.computeOnServer(x -> jogador(x).getY() < centro.getY() - 3 && jogador(x).getHealth() < 20), "não caiu no branco com dano");
+			c.waitTicks(10);
+			c.takeScreenshot("vertical_quase");
+			fase(s, Fase.ABERTO);
+			c.waitTicks(80);
+			c.takeScreenshot("vertical_fuja");
+			fase(s, Fase.VOLTA);
+			s.waitFor(x -> !jogador(x).isAlive(), 60);
+			exigir(s.computeOnServer(x -> Gerenciador.situacao(jogador(x)) == Situacao.ESMAGADO), "não contou como esmagado");
+			c.waitForScreen(DeathScreen.class);
+			c.waitTicks(25);
+			c.takeScreenshot("vertical_esmagado");
+			fase(s, Fase.INTERVALO);
+			c.runOnClient(cliente -> cliente.player.respawn());
+			c.waitFor(cliente -> cliente.gui.screen() == null);
+			exigir(s.computeOnServer(x -> jogador(x).getInventory().countItem(Items.EMERALD)) == 3, "esmagado perdeu os itens");
+			conferir(s, centro, antes, "depois de esmagar");
+
+			// 3b. Mesma queda, mas sai do buraco a tempo
+			c.getInput().resizeWindow(1280, 720);
+			voltarAoCentro(s, centro);
+			s.runOnServer(x -> Gerenciador.forcarProximo(Cor.BRANCO.ordinal()));
+			fase(s, Fase.ONDA);
+			s.waitFor(x -> Gerenciador.situacao(jogador(x)) == Situacao.QUASE, 120);
+			fase(s, Fase.ABERTO);
+			c.waitTicks(40);
+			c.takeScreenshot("fuja");
+			s.runOnServer(x -> {
+				int fx = centro.getX() - 14;
+				jogador(x).teleportTo(fx + 0.5, jogador(x).level().getHeight(net.minecraft.world.level.levelgen.Heightmap.Types.MOTION_BLOCKING, fx, centro.getZ()), centro.getZ() + 0.5);
+			});
+			fase(s, Fase.INTERVALO);
+			c.waitTicks(14);
+			c.takeScreenshot("escapou");
+			exigir(s.computeOnServer(x -> jogador(x).isAlive() && Gerenciador.situacao(jogador(x)) == Situacao.QUASE), "quem saiu do buraco não escapou");
+			conferir(s, centro, antes, "depois da fuga");
+
+			// 3c. Parar com o buraco aberto devolve tudo na hora e não mata
 			c.getInput().resizeWindow(1280, 720);
 			voltarAoCentro(s, centro);
 			s.runOnServer(x -> Gerenciador.forcarProximo(Cor.ROSA.ordinal()));

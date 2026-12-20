@@ -85,9 +85,18 @@ final class TelaDaRoleta {
 			case ONDA -> {
 				if (e.situacao() == Situacao.PERDEU) errou(g, t);
 				else if (e.situacao() == Situacao.VENCEU) naoSaia(g, t);
+				else if (e.situacao() == Situacao.QUASE) quase(g);
 			}
 			case ABERTO -> {
-				if (e.situacao() == Situacao.VENCEU) vitoria(g, t, e.rodada());
+				if (e.situacao() == Situacao.VENCEU) vitoria(g, "CONSEGUIU!", "YOU MADE IT!", t, e.rodada());
+
+				if (e.situacao() == Situacao.QUASE) {
+					quase(g);
+					fuja(g, e, t);
+				}
+			}
+			case INTERVALO -> {
+				if (e.situacao() == Situacao.QUASE) vitoria(g, "ESCAPOU!", "YOU ESCAPED!", t, e.rodada());
 			}
 			default -> { }
 		}
@@ -264,11 +273,53 @@ final class TelaDaRoleta {
 		if (a > 0) cartaz(g, "NÃO SE MEXA!", "DON'T MOVE!", 0xFFD84A, a, Math.max(0.01f, Desenho.pop(t / 8f)), 0, 0);
 	}
 
-	private static void vitoria(GuiGraphicsExtractor g, float t, int semente) {
+	private static void quase(GuiGraphicsExtractor g) {
+		float t = EstadoCliente.desdeSituacao;
+		float a = Math.min(1, (45 - t) / 10f);
+		if (a > 0) cartaz(g, "QUASE!", "ALMOST!", 0xFF9A2E, a, Math.max(0.01f, Desenho.pop((t + 1) / 8f)), 0, 0);
+	}
+
+	/** Contagem até o mundo voltar, para quem ainda está lá embaixo. */
+	private static void fuja(GuiGraphicsExtractor g, EstadoPayload e, float t) {
+		float restam = Math.max(0, e.total() - t);
+		int segundos = Mth.ceil(restam / 20f);
+		float batida = 1 - (restam / 20f - (segundos - 1));
+		boolean urgente = segundos <= 5;
+		if (urgente) bordaVermelha(g, 0.15f + 0.35f * (1 - batida));
+		float u = ui(g);
+		float max = faixa(g) / u * 0.92f;
+		g.pose().pushMatrix();
+		g.pose().translate(g.guiWidth() / 2f, u * 22);
+		g.pose().scale(u);
+		g.pose().pushMatrix();
+		g.pose().scale(urgente ? 1.25f - 0.25f * Desenho.suave(batida * 3) : 1);
+		Desenho.contornado(g, Integer.toString(segundos), 0, -13, 3, urgente ? 0xFFFF5050 : 0xFFFFFFFF, max);
+		g.pose().popMatrix();
+		Desenho.contornado(g, "FUJA!", 0, 15, 1.3f, 0xFFFF9A2E, max);
+		Desenho.contornado(g, "GET OUT!", 0, 27, 0.8f, 0xFFFFFFFF, max);
+		g.pose().popMatrix();
+	}
+
+	/** Carimbo por cima da tela de morte, abaixo dos botões. */
+	static void carimboDeMorte(GuiGraphicsExtractor g) {
+		if (EstadoCliente.atual == null || EstadoCliente.atual.situacao() != Situacao.ESMAGADO) return;
+		float t = EstadoCliente.desdeSituacao;
+		float u = ui(g);
+		float max = faixa(g) / u * 0.92f;
+		g.pose().pushMatrix();
+		g.pose().translate(g.guiWidth() / 2f, g.guiHeight() * 0.86f);
+		g.pose().rotate(-0.06f);
+		g.pose().scale(u * (3 - 2 * Desenho.suave(t / 6f)));
+		Desenho.contornado(g, "ESMAGADO!", 0, -14, 2.6f, 0xFFFF4040, max);
+		Desenho.contornado(g, "CRUSHED!", 0, 11, 1.2f, 0xFFFFFFFF, max);
+		g.pose().popMatrix();
+	}
+
+	private static void vitoria(GuiGraphicsExtractor g, String pt, String en, float t, int semente) {
 		if (t > 60) return;
 		float a = Math.min(1, (60 - t) / 12f);
 		confete(g, t, a, semente);
-		cartaz(g, "CONSEGUIU!", "YOU MADE IT!", 0x5BE04A, a, Math.max(0.01f, Desenho.pop((t + 1) / 9f)), 0, 0);
+		cartaz(g, pt, en, 0x5BE04A, a, Math.max(0.01f, Desenho.pop((t + 1) / 9f)), 0, 0);
 	}
 
 	private static void cartaz(GuiGraphicsExtractor g, String pt, String en, int rgb, float a, float escala, float dx, float dy) {
