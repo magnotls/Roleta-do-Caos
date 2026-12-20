@@ -49,7 +49,7 @@ public class Config {
 	public double blocos_evitar_mochila = 0.7;
 	/** Lado do quadrado que some em volta de cada jogador, em blocos. 16 = uma chunk, 32 = quatro chunks. */
 	public int buraco_tamanho = 25;
-	/** Quem cai no buraco renasce com os itens e a experiência. */
+	/** Liga sozinho o keep_inventory do jogo: ninguém perde itens nem experiência, morra de quê morrer. */
 	public boolean manter_inventario = true;
 	/** Estar na água conta como azul e estar na lava conta como laranja. */
 	public boolean liquidos_contam = true;

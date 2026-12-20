@@ -46,10 +46,20 @@ public class CraftingClientTest implements FabricClientGameTest {
 			c.waitTicks(120);
 			c.takeScreenshot("luz_antes");
 
+			// Sem roleta ligada, morrer de qualquer outra coisa também não derruba os itens
+			s.runOnServer(x -> jogador(x).getInventory().add(new ItemStack(Items.EMERALD, 3)));
+			s.runCommand("kill @a");
+			c.waitForScreen(DeathScreen.class);
+			c.runOnClient(cliente -> cliente.player.respawn());
+			c.waitFor(cliente -> cliente.gui.screen() == null);
+			c.waitTicks(5);
+			exigir(s.computeOnServer(x -> jogador(x).getInventory().countItem(Items.EMERALD)) == 3, "perdeu os itens em uma morte comum");
+			s.runOnServer(x -> jogador(x).teleportTo(p.getX() + 0.5, p.getY(), p.getZ() + 0.5));
+			c.waitTicks(10);
+
 			// Já tem gravetos: não pode valer. Também leva tábuas para fabricar.
 			s.runOnServer(x -> {
 				jogador(x).getInventory().add(new ItemStack(Items.STICK, 5));
-				jogador(x).getInventory().add(new ItemStack(Items.EMERALD, 3));
 			});
 			cfg.crafting_facil_segundos = 20;
 			s.runCommand("roleta crafting");

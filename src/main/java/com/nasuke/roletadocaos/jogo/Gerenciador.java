@@ -43,7 +43,6 @@ public final class Gerenciador {
 	/** Estar no ar por até meio segundo no zero ainda conta o último bloco pisado. */
 	private static final int TOLERANCIA_PULO = 10;
 	private static final int TICKS_PARA_FIRMAR = 4;
-	private static final String MANTER = "roletadocaos.manter_itens";
 	private static final int TICKS_APOS_RENASCER = 40;
 
 	private static final RandomSource SORTE = RandomSource.create();
@@ -71,6 +70,7 @@ public final class Gerenciador {
 
 	public static void registrar() {
 		ServerTickEvents.END_SERVER_TICK.register(Gerenciador::tick);
+		ServerLifecycleEvents.SERVER_STARTED.register(Ambiente::manterInventario);
 		ServerLifecycleEvents.SERVER_STOPPING.register(Gerenciador::limpar);
 		ServerPlayConnectionEvents.JOIN.register((conexao, envio, servidor) -> {
 			// Sobra de uma partida que não terminou direito.
@@ -84,14 +84,6 @@ public final class Gerenciador {
 				if (situacao(jogador) != Situacao.ESMAGADO && situacao(jogador) != Situacao.TOCOU) jogadores.put(jogador.getUUID(), Situacao.PERDEU);
 				enviar(jogador);
 			}
-		});
-		ServerPlayerEvents.COPY_FROM.register((antigo, novo, vivo) -> {
-			if (vivo || !antigo.entityTags().contains(MANTER)) return;
-			novo.getInventory().replaceWith(antigo.getInventory());
-			novo.experienceLevel = antigo.experienceLevel;
-			novo.experienceProgress = antigo.experienceProgress;
-			novo.totalExperience = antigo.totalExperience;
-			novo.removeTag(MANTER);
 		});
 		ServerPlayerEvents.AFTER_RESPAWN.register((antigo, novo, vivo) -> {
 			if (vivo) return;
@@ -107,18 +99,11 @@ public final class Gerenciador {
 		});
 	}
 
-	/** Chamado pelo mixin na hora de derrubar os itens de quem morreu. */
-	public static boolean guardarItens(ServerPlayer jogador) {
-		boolean pelaRoleta = jogadores.containsKey(jogador.getUUID()) && (!buracos.isEmpty() || situacao(jogador) == Situacao.TOCOU);
-		if (!pelaRoleta || !Config.get().manter_inventario) return false;
-		jogador.addTag(MANTER); // Vai junto no arquivo do jogador, se ele sair na tela de morte.
-		return true;
-	}
-
 	public static void iniciar(MinecraftServer servidor, Modalidade nova) {
 		limpar(servidor);
 		modalidade = nova;
 		modalidade.comecar();
+		Ambiente.manterInventario(servidor);
 		Ambiente.aplicar(servidor);
 		mudarFase(servidor, Fase.INTERVALO, 1);
 	}

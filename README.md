@@ -33,7 +33,7 @@ blocos da cor sorteada. Acertou? Você sobra em uma ilha. Errou? Você cai. Se a
 
 - A cor sorteada nunca quebra, para ninguém. O dano de queda é o normal do jogo.
 - Todos os jogadores participam do mesmo sorteio, cada um com o seu buraco. Espectadores ficam de fora.
-- Quem morre no buraco não perde itens nem experiência.
+- Ninguém perde itens nem experiência ao morrer, nem pela roleta nem por outra causa.
 - A cor vem da textura do bloco, e um bloco pode ter duas: minério de redstone é cinza e vermelho. A lista completa
   está em `src/main/resources/roletadocaos/cores_dos_blocos.json`.
 - Vidro comum não tem cor. Estar na água conta como azul, e na lava, como laranja.
@@ -86,7 +86,7 @@ nem ícone na tela.
 | `buraco_segundos` | 10 | quanto tempo o buraco fica aberto |
 | `intervalo_segundos` | 3 | pausa antes do próximo giro |
 | `buraco_tamanho` | 25 | lado da área que some, em blocos (4 a 48) |
-| `manter_inventario` | true | quem cai no buraco fica com os itens |
+| `manter_inventario` | true | liga sozinho o `keep_inventory` do jogo ao abrir o mundo |
 | `liquidos_contam` | true | água = azul, lava = laranja |
 | `volume_interface` | 0.7 | cliques e tique da roleta (0 a 1) |
 | `volume_efeitos` | 0.9 | revelação, vitória, derrota (0 a 1) |
