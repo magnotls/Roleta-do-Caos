@@ -17,15 +17,15 @@ public class Config {
 	private static Config atual = new Config();
 
 	/** Controle interno: permite atualizar valores padrão antigos sem mexer no que o jogador mudou. */
-	public int versao = 2;
+	public int versao = 3;
 	public double giro_segundos = 6;
 	public double revelacao_segundos = 2;
 	public double cores_desafio_segundos = 15;
 	/** Quanto tempo o buraco fica aberto antes de o mundo voltar. */
 	public double buraco_segundos = 10;
 	public double intervalo_segundos = 3;
-	/** Lado do quadrado que some em volta de cada jogador, em blocos. 16 = uma chunk, 32 = quatro. */
-	public int buraco_tamanho = 16;
+	/** Lado do quadrado que some em volta de cada jogador, em blocos. 16 = uma chunk, 32 = quatro chunks. */
+	public int buraco_tamanho = 25;
 	/** Quem cai no buraco renasce com os itens e a experiência. */
 	public boolean manter_inventario = true;
 	/** Estar na água conta como azul e estar na lava conta como laranja. */
@@ -52,7 +52,10 @@ public class Config {
 
 				if (json != null) {
 					atual = GSON.fromJson(json, Config.class);
-					if (!json.has("versao")) atual.atualizarDaPrimeiraVersao();
+					int versaoLida = json.has("versao") ? json.get("versao").getAsInt() : 1;
+					if (versaoLida < 2) atual.atualizarDaPrimeiraVersao();
+					if (versaoLida < 3 && atual.buraco_tamanho == 16) atual.buraco_tamanho = 25;
+					atual.versao = 3;
 				}
 			}
 		} catch (IOException | JsonParseException e) {

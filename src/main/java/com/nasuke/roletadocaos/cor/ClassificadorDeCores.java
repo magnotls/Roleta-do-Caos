@@ -1,11 +1,18 @@
 package com.nasuke.roletadocaos.cor;
 
+import java.io.IOException;
+import java.io.InputStream;
+import java.io.InputStreamReader;
+import java.nio.charset.StandardCharsets;
+import java.util.Collections;
 import java.util.EnumSet;
 import java.util.HashMap;
 import java.util.Map;
-import java.util.Optional;
 import java.util.Set;
-import java.util.concurrent.ConcurrentHashMap;
+
+import com.google.gson.JsonElement;
+import com.google.gson.JsonObject;
+import com.google.gson.JsonParser;
 
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.registries.BuiltInRegistries;
@@ -15,86 +22,83 @@ import net.minecraft.world.level.BlockGetter;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.state.BlockState;
+import net.minecraft.world.level.block.state.properties.BlockStateProperties;
 import net.minecraft.world.level.material.MapColor;
 
 import com.nasuke.roletadocaos.Config;
 
 /**
- * Diz de que cor um bloco parece ser.
+ * Diz de que cores um bloco é.
  *
- * <p>Usa a cor que o próprio Minecraft dá ao bloco nos mapas, e não o nome dele. Assim a
- * terracota ciano, que na tela é cinza, conta como cinza, e blocos novos já funcionam.
- * A primeira cor é a principal; as outras existem para tons que ficam no meio do caminho.
+ * <p>A resposta vem de {@code cores_dos_blocos.json}, feito a partir da textura de cada bloco do jogo.
+ * Um bloco pode ter mais de uma cor: o minério de redstone é cinza e vermelho. Blocos que não estão
+ * na lista (de outros mods) usam a cor que têm no mapa.
  */
 public final class ClassificadorDeCores {
-	private static final Map<MapColor, Set<Cor>> TABELA = new HashMap<>();
-
-	/** Blocos em que a cor do mapa não bate com o que se vê. Chave: pedaço do id do bloco. */
-	private static final Map<String, Set<Cor>> EXCECOES = Map.ofEntries(
-			Map.entry("tuff", Set.of(Cor.CINZA)),
-			Map.entry("basalt", Set.of(Cor.CINZA)),
-			Map.entry("anvil", Set.of(Cor.CINZA)),
-			Map.entry("grindstone", Set.of(Cor.CINZA)),
-			Map.entry("lodestone", Set.of(Cor.CINZA)),
-			Map.entry("heavy_core", Set.of(Cor.CINZA)),
-			Map.entry("calcite", Set.of(Cor.BRANCO)),
-			Map.entry("bone_block", Set.of(Cor.BRANCO)),
-			Map.entry("shroomlight", Set.of(Cor.LARANJA)),
-			Map.entry("magma_block", Set.of(Cor.LARANJA, Cor.VERMELHO)),
-			Map.entry("ancient_debris", Set.of(Cor.MARROM)),
-			Map.entry("crying_obsidian", Set.of(Cor.ROXO, Cor.PRETO)),
-			Map.entry("ender_chest", Set.of(Cor.PRETO)),
-			Map.entry("warped_hyphae", Set.of(Cor.CIANO)));
-	private static final Map<Block, Optional<Set<Cor>>> CACHE = new ConcurrentHashMap<>();
+	private static final Map<Block, Set<Cor>> TABELA = new HashMap<>();
+	private static final Map<MapColor, Cor> PELO_MAPA = new HashMap<>();
+	private static final Set<Cor> NEVADO = Set.of(Cor.BRANCO);
 
 	private ClassificadorDeCores() {
 	}
 
-	private static void cor(Cor principal, MapColor... tons) {
-		for (MapColor tom : tons) TABELA.put(tom, Set.of(principal));
-	}
-
-	private static void duas(Cor a, Cor b, MapColor... tons) {
-		for (MapColor tom : tons) TABELA.put(tom, Set.of(a, b));
+	private static void mapa(Cor cor, MapColor... tons) {
+		for (MapColor tom : tons) PELO_MAPA.put(tom, cor);
 	}
 
 	static {
-		cor(Cor.VERMELHO, MapColor.FIRE, MapColor.COLOR_RED, MapColor.NETHER, MapColor.TERRACOTTA_RED,
-				MapColor.CRIMSON_NYLIUM, MapColor.CRIMSON_HYPHAE);
-		cor(Cor.LARANJA, MapColor.COLOR_ORANGE, MapColor.TERRACOTTA_ORANGE);
-		cor(Cor.AMARELO, MapColor.SAND, MapColor.COLOR_YELLOW, MapColor.GOLD);
-		duas(Cor.AMARELO, Cor.LARANJA, MapColor.TERRACOTTA_YELLOW);
-		cor(Cor.VERDE, MapColor.GRASS, MapColor.PLANT, MapColor.COLOR_LIGHT_GREEN, MapColor.COLOR_GREEN,
-				MapColor.EMERALD, MapColor.TERRACOTTA_LIGHT_GREEN, MapColor.TERRACOTTA_GREEN, MapColor.GLOW_LICHEN);
-		cor(Cor.CIANO, MapColor.COLOR_CYAN, MapColor.DIAMOND, MapColor.WARPED_NYLIUM, MapColor.WARPED_STEM,
+		mapa(Cor.VERMELHO, MapColor.FIRE, MapColor.COLOR_RED, MapColor.NETHER, MapColor.TERRACOTTA_RED, MapColor.CRIMSON_NYLIUM,
+				MapColor.CRIMSON_HYPHAE);
+		mapa(Cor.LARANJA, MapColor.COLOR_ORANGE, MapColor.TERRACOTTA_ORANGE);
+		mapa(Cor.AMARELO, MapColor.SAND, MapColor.COLOR_YELLOW, MapColor.GOLD, MapColor.TERRACOTTA_YELLOW);
+		mapa(Cor.VERDE, MapColor.GRASS, MapColor.PLANT, MapColor.COLOR_LIGHT_GREEN, MapColor.COLOR_GREEN, MapColor.EMERALD,
+				MapColor.TERRACOTTA_LIGHT_GREEN, MapColor.TERRACOTTA_GREEN, MapColor.GLOW_LICHEN);
+		mapa(Cor.CIANO, MapColor.COLOR_CYAN, MapColor.DIAMOND, MapColor.WARPED_NYLIUM, MapColor.WARPED_STEM, MapColor.WARPED_HYPHAE,
 				MapColor.WARPED_WART_BLOCK);
-		cor(Cor.AZUL, MapColor.COLOR_BLUE, MapColor.COLOR_LIGHT_BLUE, MapColor.LAPIS, MapColor.WATER, MapColor.ICE);
-		cor(Cor.ROXO, MapColor.COLOR_PURPLE, MapColor.TERRACOTTA_BLUE, MapColor.WARPED_HYPHAE);
-		duas(Cor.ROXO, Cor.AZUL, MapColor.TERRACOTTA_LIGHT_BLUE);
-		duas(Cor.ROXO, Cor.ROSA, MapColor.COLOR_MAGENTA, MapColor.TERRACOTTA_PURPLE, MapColor.TERRACOTTA_MAGENTA,
-				MapColor.CRIMSON_STEM);
-		cor(Cor.ROSA, MapColor.COLOR_PINK);
-		duas(Cor.ROSA, Cor.VERMELHO, MapColor.TERRACOTTA_PINK);
-		duas(Cor.ROSA, Cor.BRANCO, MapColor.TERRACOTTA_WHITE);
-		cor(Cor.MARROM, MapColor.DIRT, MapColor.WOOD, MapColor.COLOR_BROWN, MapColor.PODZOL,
-				MapColor.TERRACOTTA_BROWN, MapColor.TERRACOTTA_GRAY, MapColor.TERRACOTTA_LIGHT_GRAY, MapColor.RAW_IRON);
-		cor(Cor.CINZA, MapColor.STONE, MapColor.COLOR_GRAY, MapColor.COLOR_LIGHT_GRAY, MapColor.CLAY,
-				MapColor.DEEPSLATE, MapColor.TERRACOTTA_CYAN);
-		cor(Cor.PRETO, MapColor.COLOR_BLACK, MapColor.TERRACOTTA_BLACK);
-		cor(Cor.BRANCO, MapColor.SNOW, MapColor.WOOL, MapColor.QUARTZ, MapColor.METAL);
+		mapa(Cor.AZUL, MapColor.COLOR_BLUE, MapColor.COLOR_LIGHT_BLUE, MapColor.LAPIS, MapColor.WATER, MapColor.ICE);
+		mapa(Cor.ROXO, MapColor.COLOR_PURPLE, MapColor.TERRACOTTA_BLUE, MapColor.TERRACOTTA_LIGHT_BLUE, MapColor.CRIMSON_STEM);
+		mapa(Cor.ROSA, MapColor.COLOR_PINK, MapColor.COLOR_MAGENTA, MapColor.TERRACOTTA_PINK, MapColor.TERRACOTTA_PURPLE,
+				MapColor.TERRACOTTA_MAGENTA);
+		mapa(Cor.MARROM, MapColor.DIRT, MapColor.WOOD, MapColor.COLOR_BROWN, MapColor.PODZOL, MapColor.TERRACOTTA_BROWN,
+				MapColor.TERRACOTTA_GRAY, MapColor.TERRACOTTA_LIGHT_GRAY, MapColor.RAW_IRON);
+		mapa(Cor.CINZA, MapColor.STONE, MapColor.COLOR_GRAY, MapColor.COLOR_LIGHT_GRAY, MapColor.CLAY, MapColor.TERRACOTTA_CYAN);
+		mapa(Cor.PRETO, MapColor.COLOR_BLACK, MapColor.TERRACOTTA_BLACK, MapColor.DEEPSLATE);
+		mapa(Cor.BRANCO, MapColor.SNOW, MapColor.WOOL, MapColor.QUARTZ, MapColor.METAL, MapColor.TERRACOTTA_WHITE);
+		carregar();
 	}
 
-	/** Cores de um bloco; vazio para blocos sem cor própria, como vidro comum e ar. */
+	private static void carregar() {
+		try (InputStream arquivo = ClassificadorDeCores.class.getResourceAsStream("/roletadocaos/cores_dos_blocos.json")) {
+			if (arquivo == null) throw new IOException("cores_dos_blocos.json não está no mod");
+			JsonObject json = JsonParser.parseReader(new InputStreamReader(arquivo, StandardCharsets.UTF_8)).getAsJsonObject();
+
+			for (Map.Entry<String, JsonElement> lista : json.entrySet()) {
+				for (JsonElement nome : lista.getValue().getAsJsonArray()) {
+					BuiltInRegistries.BLOCK.getOptional(Identifier.withDefaultNamespace(nome.getAsString())).ifPresent(bloco -> {
+						Set<Cor> cores = TABELA.computeIfAbsent(bloco, b -> EnumSet.noneOf(Cor.class));
+						if (!lista.getKey().equals("SEM_COR")) cores.add(Cor.valueOf(lista.getKey()));
+					});
+				}
+			}
+
+			TABELA.replaceAll((bloco, cores) -> Collections.unmodifiableSet(cores));
+		} catch (IOException e) {
+			throw new IllegalStateException("Não deu para ler a tabela de cores", e);
+		}
+	}
+
+	public static boolean naTabela(Block bloco) {
+		return TABELA.containsKey(bloco);
+	}
+
+	/** Cores de um bloco; vazio para o que não tem cor própria, como vidro comum e ar. */
 	public static Set<Cor> doBloco(BlockState estado, BlockGetter mundo, BlockPos pos) {
-		if (estado.isAir()) return Set.of();
-		Optional<Set<Cor>> excecao = CACHE.computeIfAbsent(estado.getBlock(), ClassificadorDeCores::excecao);
-		return excecao.isPresent() ? excecao.get() : TABELA.getOrDefault(estado.getMapColor(mundo, pos), Set.of());
-	}
-
-	private static Optional<Set<Cor>> excecao(Block bloco) {
-		Identifier id = BuiltInRegistries.BLOCK.getKey(bloco);
-		if (!id.getNamespace().equals("minecraft")) return Optional.empty();
-		return EXCECOES.entrySet().stream().filter(e -> id.getPath().contains(e.getKey())).map(Map.Entry::getValue).findFirst();
+		// Grama com neve em cima mostra o topo branco.
+		if (estado.hasProperty(BlockStateProperties.SNOWY) && estado.getValue(BlockStateProperties.SNOWY)) return NEVADO;
+		Set<Cor> cores = TABELA.get(estado.getBlock());
+		if (cores != null) return cores;
+		Cor doMapa = PELO_MAPA.get(estado.getMapColor(mundo, pos));
+		return doMapa == null ? Set.of() : Set.of(doMapa);
 	}
 
 	/** Cores em que o jogador está pisando agora. */

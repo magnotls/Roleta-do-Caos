@@ -1,6 +1,7 @@
 package com.nasuke.roletadocaos.teste;
 
 import java.util.Map;
+import java.util.Set;
 
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.registries.BuiltInRegistries;
@@ -16,28 +17,66 @@ import com.nasuke.roletadocaos.cor.Cor;
 import com.nasuke.roletadocaos.jogo.RoletaDasCores;
 
 public class CoresGameTest {
-	@GameTest
-	public void blocosConhecidos(GameTestHelper h) {
-		Map<Block, Cor> esperado = Map.ofEntries(
-				Map.entry(Blocks.GRASS_BLOCK, Cor.VERDE), Map.entry(Blocks.DIRT, Cor.MARROM), Map.entry(Blocks.STONE, Cor.CINZA),
-				Map.entry(Blocks.SAND, Cor.AMARELO), Map.entry(Blocks.OAK_PLANKS, Cor.MARROM), Map.entry(Blocks.OBSIDIAN, Cor.PRETO),
-				Map.entry(Blocks.SNOW_BLOCK, Cor.BRANCO), Map.entry(Blocks.TNT, Cor.VERMELHO), Map.entry(Blocks.PUMPKIN, Cor.LARANJA),
-				Map.entry(Blocks.DIAMOND_BLOCK, Cor.CIANO), Map.entry(Blocks.LAPIS_BLOCK, Cor.AZUL), Map.entry(Blocks.AMETHYST_BLOCK, Cor.ROXO),
-				Map.entry(Blocks.CHERRY_LEAVES, Cor.ROSA), Map.entry(Blocks.TUFF, Cor.CINZA), Map.entry(Blocks.CALCITE, Cor.BRANCO));
+	private static void exatas(GameTestHelper h, Block bloco, Cor... cores) {
+		Set<Cor> achadas = ClassificadorDeCores.doBloco(bloco.defaultBlockState(), h.getLevel(), BlockPos.ZERO);
+		h.assertTrue(achadas.equals(Set.of(cores)), bloco + " deveria ser " + Set.of(cores) + ", mas é " + achadas);
+	}
 
-		esperado.forEach((bloco, cor) -> h.assertTrue(
-				ClassificadorDeCores.doBloco(bloco.defaultBlockState(), h.getLevel(), BlockPos.ZERO).contains(cor), bloco + " deveria ser " + cor));
-		h.assertTrue(ClassificadorDeCores.doBloco(Blocks.GLASS.defaultBlockState(), h.getLevel(), BlockPos.ZERO).isEmpty(), "vidro não tem cor");
+	/** Decisões combinadas com o Nasuke: não mudar sem querer. */
+	@GameTest
+	public void blocosCombinados(GameTestHelper h) {
+		exatas(h, Blocks.DEEPSLATE, Cor.PRETO);
+		exatas(h, Blocks.REDSTONE_ORE, Cor.CINZA, Cor.VERMELHO);
+		exatas(h, Blocks.DEEPSLATE_REDSTONE_ORE, Cor.PRETO, Cor.VERMELHO);
+		exatas(h, Blocks.GOLD_ORE, Cor.CINZA, Cor.AMARELO);
+		exatas(h, Blocks.IRON_ORE, Cor.CINZA, Cor.LARANJA);
+		exatas(h, Blocks.COAL_ORE, Cor.CINZA, Cor.PRETO);
+		exatas(h, Blocks.DIAMOND_ORE, Cor.CINZA, Cor.CIANO);
+		exatas(h, Blocks.EMERALD_ORE, Cor.CINZA, Cor.VERDE);
+		exatas(h, Blocks.LAPIS_ORE, Cor.CINZA, Cor.AZUL);
+		exatas(h, Blocks.REDSTONE_WIRE, Cor.VERMELHO);
+		exatas(h, Blocks.REDSTONE_BLOCK, Cor.VERMELHO);
+		exatas(h, Blocks.GOLD_BLOCK, Cor.AMARELO);
+		exatas(h, Blocks.GRASS_BLOCK, Cor.VERDE);
+		exatas(h, Blocks.DIRT, Cor.MARROM);
+		exatas(h, Blocks.STONE, Cor.CINZA);
+		exatas(h, Blocks.DIORITE, Cor.BRANCO);
+		exatas(h, Blocks.SAND, Cor.AMARELO);
+		exatas(h, Blocks.TNT, Cor.VERMELHO);
+		exatas(h, Blocks.PUMPKIN, Cor.LARANJA);
+		exatas(h, Blocks.MYCELIUM, Cor.ROXO);
+		exatas(h, Blocks.POPPY, Cor.VERMELHO);
+		exatas(h, Blocks.CHERRY_PLANKS, Cor.ROSA);
+		exatas(h, Blocks.GLASS);
 		h.succeed();
 	}
 
-	/** Não falha: imprime a tabela completa para conferência. */
+	/** Nenhum bloco do jogo pode ficar de fora da tabela. */
 	@GameTest
-	public void listarTodos(GameTestHelper h) {
+	public void todosNaTabela(GameTestHelper h) {
 		for (Block b : BuiltInRegistries.BLOCK) {
-			System.out.println("CORES|" + BuiltInRegistries.BLOCK.getKey(b).getPath() + "|"
-					+ String.format("%06x", b.defaultBlockState().getMapColor(h.getLevel(), BlockPos.ZERO).col) + "|"
-					+ ClassificadorDeCores.doBloco(b.defaultBlockState(), h.getLevel(), BlockPos.ZERO));
+			var id = BuiltInRegistries.BLOCK.getKey(b);
+			h.assertTrue(!id.getNamespace().equals("minecraft") || ClassificadorDeCores.naTabela(b), id + " não está em cores_dos_blocos.json");
+		}
+
+		h.succeed();
+	}
+
+	/** Se a cor está no nome em inglês, ela conta. */
+	@GameTest
+	public void corNoNome(GameTestHelper h) {
+		Map<String, Cor> nomes = Map.ofEntries(Map.entry("red", Cor.VERMELHO), Map.entry("redstone", Cor.VERMELHO), Map.entry("orange", Cor.LARANJA),
+				Map.entry("yellow", Cor.AMARELO), Map.entry("gold", Cor.AMARELO), Map.entry("green", Cor.VERDE), Map.entry("lime", Cor.VERDE),
+				Map.entry("cyan", Cor.CIANO), Map.entry("blue", Cor.AZUL), Map.entry("purple", Cor.ROXO), Map.entry("pink", Cor.ROSA),
+				Map.entry("brown", Cor.MARROM), Map.entry("gray", Cor.CINZA), Map.entry("black", Cor.PRETO), Map.entry("white", Cor.BRANCO));
+
+		for (Block b : BuiltInRegistries.BLOCK) {
+			String id = BuiltInRegistries.BLOCK.getKey(b).getPath();
+
+			for (String parte : id.split("_")) {
+				Cor cor = nomes.get(parte);
+				h.assertTrue(cor == null || ClassificadorDeCores.doBloco(b.defaultBlockState(), h.getLevel(), BlockPos.ZERO).contains(cor), id + " deveria contar como " + cor);
+			}
 		}
 
 		h.succeed();

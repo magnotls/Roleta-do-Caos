@@ -75,6 +75,10 @@ public class RoletaClientTest implements FabricClientGameTest {
 				((Container) m.getBlockEntity(p.offset(3, 0, 0))).setItem(5, new ItemStack(Items.DIAMOND, 7));
 				// Um pouco de diorito lá embaixo, para o branco ter onde cair.
 				BlockPos.betweenClosed(p.offset(-2, -9, -2), p.offset(2, -9, 2)).forEach(b -> m.setBlockAndUpdate(b, Blocks.DIORITE.defaultBlockState()));
+				// Um de cada lado: o vermelho tem de ficar, o amarelo tem de sumir.
+				m.setBlockAndUpdate(p.offset(-3, 0, -2), Blocks.REDSTONE_ORE.defaultBlockState());
+				m.setBlockAndUpdate(p.offset(-3, 0, -3), Blocks.DEEPSLATE_REDSTONE_ORE.defaultBlockState());
+				m.setBlockAndUpdate(p.offset(-3, 0, 2), Blocks.GOLD_ORE.defaultBlockState());
 				j.teleportTo(p.getX() + 0.5, p.getY(), p.getZ() + 0.5);
 				j.getInventory().add(new ItemStack(Items.EMERALD, 3));
 				return p;
@@ -120,6 +124,9 @@ public class RoletaClientTest implements FabricClientGameTest {
 			c.takeScreenshot("ilha");
 			exigir(s.computeOnServer(x -> Gerenciador.situacao(jogador(x)) == Situacao.VENCEU && jogador(x).isAlive()), "não sobreviveu na cor certa");
 			exigir(s.computeOnServer(x -> diferencas(foto(x, centro), antes)) > 5000, "o buraco não abriu");
+			exigir(s.computeOnServer(x -> x.overworld().getBlockState(centro.offset(-3, 0, -2)).is(Blocks.REDSTONE_ORE)
+					&& x.overworld().getBlockState(centro.offset(-3, 0, -3)).is(Blocks.DEEPSLATE_REDSTONE_ORE)), "minério de redstone sumiu no vermelho");
+			exigir(s.computeOnServer(x -> x.overworld().getBlockState(centro.offset(-3, 0, 2)).isAir()), "minério de ouro ficou no vermelho");
 			fase(s, Fase.VOLTA);
 			c.waitTicks(25);
 			c.takeScreenshot("voltando");
@@ -210,7 +217,7 @@ public class RoletaClientTest implements FabricClientGameTest {
 			conferir(s, centro, antes, "depois do stop");
 			c.waitTicks(100);
 			exigir(s.computeOnServer(x -> Gerenciador.fase() == Fase.PARADA && jogador(x).isAlive() && jogador(x).getY() > 30), "o stop não salvou o jogador");
-			relatorio("16x16");
+			relatorio("25x25");
 
 			// 4. Quatro chunks, para medir o peso
 			s.runCommand("roleta tamanho 32");
@@ -238,6 +245,13 @@ public class RoletaClientTest implements FabricClientGameTest {
 			c.setScreen(MenuScreen::new);
 			c.waitTicks(5);
 			c.takeScreenshot("menu");
+
+			for (Cor cor : Cor.TODAS) {
+				c.setScreen(() -> new CatalogoScreen(cor));
+				c.waitTicks(3);
+				c.takeScreenshot("catalogo_" + cor.name().toLowerCase(java.util.Locale.ROOT));
+			}
+
 			c.setScreen(() -> null);
 		}
 

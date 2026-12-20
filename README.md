@@ -5,7 +5,7 @@ Mod de Minecraft Java de desafios sorteados em uma roleta. **Perdeu, morreu.**
 ## Instalar
 
 1. Instale o [Fabric Loader](https://fabricmc.net/use/installer/) para o Minecraft **26.3**.
-2. Coloque na pasta `mods`: a **Fabric API** para 26.3 e o `roleta-do-caos-0.3.0.jar`.
+2. Coloque na pasta `mods`: a **Fabric API** para 26.3 e o `roleta-do-caos-0.4.0.jar`.
 3. Abra o jogo pelo perfil do Fabric.
 
 O `.jar` do último teste fica na ramificação [`resultados`](../../tree/resultados).
@@ -18,7 +18,7 @@ Em servidor, o mod precisa estar no servidor e em cada jogador.
 | Abrir o menu | tecla **R** (dá para trocar nos Controles) |
 | Ligar a Roleta das Cores | menu ou `/roleta cores` |
 | Parar tudo | menu ou `/roleta stop` |
-| Mudar o tamanho do buraco | `/roleta tamanho 16` (1 chunk) ou `32` (4 chunks) |
+| Mudar o tamanho do buraco | `/roleta tamanho 25` (de 4 a 48 blocos) |
 
 O dono do mundo pode usar os comandos mesmo sem cheats. Em servidores, só operadores.
 
@@ -31,7 +31,8 @@ blocos da cor sorteada. Acertou? Você sobra em uma ilha. Errou? Você cai. Se a
 - A cor sorteada nunca quebra, para ninguém. O dano de queda é o normal do jogo.
 - Todos os jogadores participam do mesmo sorteio, cada um com o seu buraco. Espectadores ficam de fora.
 - Quem morre no buraco não perde itens nem experiência.
-- A cor é a que o bloco aparenta, não a do nome: terracota ciano, por exemplo, conta como cinza.
+- A cor vem da textura do bloco, e um bloco pode ter duas: minério de redstone é cinza e vermelho. A lista completa
+  está em `src/main/resources/roletadocaos/cores_dos_blocos.json`.
 - Vidro comum não tem cor. Estar na água conta como azul, e na lava, como laranja.
 - Pular na hora do zero vale pelo último bloco pisado, até meio segundo antes.
 - Blocos e baús voltam iguais, inclusive se você usar `/roleta stop` ou fechar o mundo no meio.
@@ -49,7 +50,7 @@ blocos da cor sorteada. Acertou? Você sobra em uma ilha. Errou? Você cai. Se a
 | `cores_desafio_segundos` | 15 | tempo para achar a cor |
 | `buraco_segundos` | 10 | quanto tempo o buraco fica aberto |
 | `intervalo_segundos` | 3 | pausa antes do próximo giro |
-| `buraco_tamanho` | 16 | lado da área que some, em blocos (4 a 48) |
+| `buraco_tamanho` | 25 | lado da área que some, em blocos (4 a 48) |
 | `manter_inventario` | true | quem cai no buraco fica com os itens |
 | `liquidos_contam` | true | água = azul, lava = laranja |
 | `volume_interface` | 0.7 | cliques e tique da roleta (0 a 1) |
