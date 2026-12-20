@@ -6,6 +6,7 @@ import java.util.Set;
 
 import net.minecraft.client.gui.screens.DeathScreen;
 import net.minecraft.core.BlockPos;
+import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.util.RandomSource;
@@ -47,6 +48,7 @@ public class BlocosClientTest implements FabricClientGameTest {
 			s.runCommand("time set day");
 			mundo.getConnection().waitForChunksRender();
 			BlockPos p = s.computeOnServer(x -> jogador(x).blockPosition().immutable());
+			String antes = s.computeOnServer(x -> terreno(x, p));
 			s.runOnServer(x -> jogador(x).getInventory().add(new ItemStack(Items.CRAFTING_TABLE, 2)));
 
 			// Sorteio: 10 diferentes, 5/3/2, nunca o mesmo em seguida, e a mochila é evitada em 70% dos giros
@@ -131,12 +133,24 @@ public class BlocosClientTest implements FabricClientGameTest {
 			c.waitTicks(5);
 			exigir(s.computeOnServer(x -> jogador(x).getInventory().countItem(Items.CRAFTING_TABLE)) == 2, "perdeu os itens");
 			s.runCommand("roleta stop");
-			exigir(s.computeOnServer(x -> !x.overworld().getBlockState(p.below(3)).isAir()), "o terreno não voltou");
+			exigir(s.computeOnServer(x -> terreno(x, p)).equals(antes), "o terreno não voltou");
+			System.out.println("PASSO|terreno igual; três abaixo: " + s.computeOnServer(x -> x.overworld().getBlockState(p.below(3)).getBlock()));
 			c.getInput().resizeWindow(1280, 720);
 			c.waitTicks(20);
 		}
 
 		System.out.println("PASSO|blocos: tudo certo");
+	}
+
+	/** Fotografa os blocos embaixo e em volta do ponto de partida, para comparar depois. */
+	private static String terreno(MinecraftServer s, BlockPos p) {
+		StringBuilder t = new StringBuilder();
+
+		for (int y = 2; y <= 60; y++) {
+			for (int x = -6; x <= 6; x += 3) t.append(BuiltInRegistries.BLOCK.getKey(s.overworld().getBlockState(p.offset(x, -y, x)).getBlock()).getPath()).append(' ');
+		}
+
+		return t.toString();
 	}
 
 	private static void fase(TestServerContext s, Fase fase) {

@@ -3,6 +3,7 @@ package com.nasuke.roletadocaos.teste;
 import net.minecraft.client.gui.screens.DeathScreen;
 import net.minecraft.client.gui.screens.inventory.InventoryScreen;
 import net.minecraft.core.BlockPos;
+import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.effect.MobEffects;
@@ -43,6 +44,7 @@ public class CraftingClientTest implements FabricClientGameTest {
 			s.runCommand("weather rain");
 			mundo.getConnection().waitForChunksRender();
 			BlockPos p = s.computeOnServer(x -> jogador(x).blockPosition().immutable());
+			String antes = s.computeOnServer(x -> terreno(x, p));
 			c.waitTicks(120);
 			c.takeScreenshot("luz_antes");
 
@@ -96,12 +98,12 @@ public class CraftingClientTest implements FabricClientGameTest {
 			c.waitTicks(12);
 			c.takeScreenshot("crafting_vitoria");
 			exigir(s.computeOnServer(x -> Gerenciador.fase() == Fase.INTERVALO), "a rodada não acabou ao fabricar");
-			exigir(s.computeOnServer(x -> !x.overworld().getBlockState(p.below(2)).isAir()), "abriu buraco mesmo com vitória");
+			exigir(s.computeOnServer(x -> terreno(x, p)).equals(antes), "abriu buraco mesmo com vitória");
 			c.setScreen(() -> null);
 
 			// Caverna: visão noturna
 			s.runOnServer(x -> {
-				BlockPos q = new BlockPos(p.getX(), 20, p.getZ());
+				BlockPos q = new BlockPos(p.getX() + 40, 20, p.getZ() + 40);
 				BlockPos.betweenClosed(q.offset(-4, 0, -4), q.offset(4, 4, 8)).forEach(b -> x.overworld().setBlockAndUpdate(b, Blocks.AIR.defaultBlockState()));
 				BlockPos.betweenClosed(q.offset(-4, -1, -4), q.offset(4, -1, 8)).forEach(b -> x.overworld().setBlockAndUpdate(b, Blocks.STONE.defaultBlockState()));
 				jogador(x).teleportTo(q.getX() + 0.5, 20, q.getZ() + 0.5);
@@ -141,12 +143,24 @@ public class CraftingClientTest implements FabricClientGameTest {
 			exigir(s.computeOnServer(x -> jogador(x).getInventory().countItem(Items.EMERALD)) == 3, "perdeu os itens");
 			exigir(s.computeOnServer(x -> jogador(x).getEffect(MobEffects.NIGHT_VISION) != null), "renasceu sem visão noturna");
 			s.runCommand("roleta stop");
-			exigir(s.computeOnServer(x -> !x.overworld().getBlockState(p.below(3)).isAir()), "o terreno não voltou");
+			exigir(s.computeOnServer(x -> terreno(x, p)).equals(antes), "o terreno não voltou");
+			System.out.println("PASSO|terreno igual; três abaixo: " + s.computeOnServer(x -> x.overworld().getBlockState(p.below(3)).getBlock()));
 			c.getInput().resizeWindow(1280, 720);
 			c.waitTicks(20);
 		}
 
 		System.out.println("PASSO|crafting: tudo certo, " + ItemSorteavel.TODOS.size() + " itens");
+	}
+
+	/** Fotografa os blocos embaixo e em volta do ponto de partida, para comparar depois. */
+	private static String terreno(MinecraftServer s, BlockPos p) {
+		StringBuilder t = new StringBuilder();
+
+		for (int y = 2; y <= 60; y++) {
+			for (int x = -6; x <= 6; x += 3) t.append(BuiltInRegistries.BLOCK.getKey(s.overworld().getBlockState(p.offset(x, -y, x)).getBlock()).getPath()).append(' ');
+		}
+
+		return t.toString();
 	}
 
 	private static void fase(TestServerContext s, Fase fase) {
