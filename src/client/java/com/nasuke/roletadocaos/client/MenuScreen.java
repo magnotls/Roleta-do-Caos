@@ -24,18 +24,19 @@ public class MenuScreen extends Screen {
 		int l = Math.min(150, (width - 24) / 2);
 		int a = 58;
 		int x = width / 2 - l - 4;
-		int y = Math.max(40, height / 2 - a - 10);
+		int y = Math.max(40, height / 2 - a - 40);
 		addRenderableWidget(new Cartao(x, y, l, a, "CORES", "COLORS", "Ache a cor e pise nela", null, "roleta cores"));
 		addRenderableWidget(new Cartao(x + l + 8, y, l, a, "MORTE", "DEATH", "Não toque na cor", Items.WITHER_SKELETON_SKULL, "roleta morte"));
 		addRenderableWidget(new Cartao(x, y + a + 8, l, a, "BLOCOS", "BLOCKS", "Ache o bloco e pise nele", Items.GRASS_BLOCK, "roleta blocos"));
 		addRenderableWidget(new Cartao(x + l + 8, y + a + 8, l, a, "FABRICAR", "CRAFTING", "Fabrique o item a tempo", Items.CRAFTING_TABLE, "roleta crafting"));
-		addRenderableWidget(new Cartao(width / 2 - 70, y + 2 * a + 18, 140, 22, "PARAR / STOP", null, null, null, "roleta stop"));
+		addRenderableWidget(new Cartao(width / 2 - l / 2, y + 2 * (a + 8), l, a, "TROLL", "TROLL COLOR", "Adivinhe a cor da palavra", Items.NAME_TAG, "roleta troll"));
+		addRenderableWidget(new Cartao(width / 2 - 70, y + 3 * a + 34, 140, 22, "PARAR / STOP", null, null, null, "roleta stop"));
 	}
 
 	@Override
 	public void extractRenderState(GuiGraphicsExtractor g, int mouseX, int mouseY, float delta) {
 		super.extractRenderState(g, mouseX, mouseY, delta);
-		int topo = Math.max(40, height / 2 - 68);
+		int topo = Math.max(40, height / 2 - 58 - 40);
 		Desenho.texto(g, "ROLETA DO CAOS", width / 2f, topo - 34, 2.2f, Desenho.OURO, width - 12);
 		Desenho.texto(g, "WHEEL OF CHAOS", width / 2f, topo - 13, 1, 0xFFD8D0E6, width - 12);
 	}

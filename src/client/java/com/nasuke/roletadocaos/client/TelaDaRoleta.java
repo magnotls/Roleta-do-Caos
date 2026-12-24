@@ -86,6 +86,11 @@ final class TelaDaRoleta {
 			return;
 		}
 
+		if (Tema.de(e, "troll") && (e.fase() == Fase.GIRO || e.fase() == Fase.REVELACAO || e.fase() == Fase.DESAFIO)) {
+			troll(g, e, cor, t);
+			return;
+		}
+
 		switch (e.fase()) {
 			case GIRO -> {
 				float angulo = angulo(t / e.total());
@@ -135,6 +140,65 @@ final class TelaDaRoleta {
 			}
 			default -> { }
 		}
+	}
+
+	// ------------------------------------------------------------ Troll Color
+
+	/** O texto que aparece no lugar do nome da cor: a palavra escolhida no comando, ou o próprio nome. */
+	private static String textoTroll(EstadoPayload e, Cor cor) {
+		return e.palavra().isEmpty() ? cor.pt : e.palavra();
+	}
+
+	/** Sem disco: as palavras trocam no meio da tela e param na sorteada, como no vídeo de referência. */
+	private static void troll(GuiGraphicsExtractor g, EstadoPayload e, Cor cor, float t) {
+		float meio = g.guiHeight() * 0.34f;
+
+		switch (e.fase()) {
+			case GIRO -> {
+				float progresso = t / e.total();
+				float angulo = angulo(progresso);
+				tiques(angulo);
+				Cor agora = Cor.TODAS[Mth.clamp(fatiaNoTopo(angulo), 0, 11)];
+				String texto = progresso > 0.9f && agora == cor ? textoTroll(e, cor) : agora.pt;
+				float pulo = 1 + 0.12f * Math.max(0, 1 - (Util.getMillis() - batida) / 120f);
+				palavra(g, texto, agora, meio, pulo);
+				legenda(g, "GIRANDO...", 0xFFFFFFFF, meio, 1);
+			}
+			case REVELACAO -> {
+				palavra(g, textoTroll(e, cor), cor, meio, Math.max(0.01f, Desenho.pop(t / 8f)));
+				legenda(g, "SOME EM " + Mth.ceil(Config.get().troll_desafio_segundos) + "s", Desenho.OURO, meio, Math.min(1, t / 6f));
+			}
+			case DESAFIO -> {
+				if (e.situacao() != Situacao.JOGANDO) return;
+				float restam = Math.max(0, e.total() - t);
+				int segundos = Mth.ceil(restam / 20f);
+				boolean urgente = segundos <= 5;
+				float batidaSeg = 1 - (restam / 20f - (segundos - 1));
+				if (urgente) bordaVermelha(g, 0.15f + 0.35f * (1 - batidaSeg));
+				palavra(g, textoTroll(e, cor), cor, meio, urgente ? 1.08f - 0.08f * Desenho.suave(batidaSeg * 3) : 1);
+				legenda(g, "SOME EM " + segundos + "s", urgente ? 0xFFFF4A4A : Desenho.OURO, meio, 1);
+			}
+			default -> {
+			}
+		}
+	}
+
+	private static void palavra(GuiGraphicsExtractor g, String texto, Cor cor, float y, float escala) {
+		float u = ui(g);
+		g.pose().pushMatrix();
+		g.pose().translate(g.guiWidth() / 2f, y);
+		g.pose().scale(u * escala);
+		Desenho.contornado(g, texto, 0, -14, 3.2f, claro(cor), faixa(g) / u * 0.94f);
+		g.pose().popMatrix();
+	}
+
+	private static void legenda(GuiGraphicsExtractor g, String texto, int rgb, float y, float a) {
+		float u = ui(g);
+		g.pose().pushMatrix();
+		g.pose().translate(g.guiWidth() / 2f, y + 20 * u);
+		g.pose().scale(u);
+		Desenho.contornado(g, texto, 0, 0, 1.3f, Desenho.alfa(rgb, a), faixa(g) / u * 0.9f);
+		g.pose().popMatrix();
 	}
 
 	/** Som e batida do ponteiro exatamente quando uma divisória passa por ele. */

@@ -26,7 +26,8 @@ final class EstadoCliente {
 		EstadoPayload antes = atual;
 
 		if (novo.fase() == Fase.PARADA) {
-			if (antes != null) Sons.PARAR.tocar();
+			// Rodada pedida por comando: acaba em silêncio.
+			if (antes != null && !novo.modalidade().equals("silencio")) Sons.PARAR.tocar();
 			limpar();
 			return;
 		}

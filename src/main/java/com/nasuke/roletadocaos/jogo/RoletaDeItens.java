@@ -13,7 +13,7 @@ import com.nasuke.roletadocaos.Config;
  * Parte comum das roletas de Blocos e de Crafting: cada giro tem 10 fatias iguais, com 5 fáceis, 3 médias
  * e 2 difíceis, e o mesmo resultado nunca sai duas vezes seguidas.
  */
-abstract class RoletaDeItens<T extends Sorteavel> implements Modalidade {
+public abstract class RoletaDeItens<T extends Sorteavel> implements Modalidade {
 	private static final int[] POR_NIVEL = {5, 3, 2};
 	private static final int FATIAS = 10;
 
@@ -78,6 +78,24 @@ abstract class RoletaDeItens<T extends Sorteavel> implements Modalidade {
 		}
 
 		return false;
+	}
+
+	/** Posição na lista do item com este nome (português ou inglês, sem ligar para acentos e maiúsculas), ou -1. */
+	public int indice(String nome) {
+		String procurado = simples(nome);
+		for (int i = 0; i < lista.size(); i++) {
+			if (simples(lista.get(i).pt()).equals(procurado) || simples(lista.get(i).en()).equals(procurado)) return i;
+		}
+		return -1;
+	}
+
+	public List<String> nomes() {
+		return lista.stream().map(Sorteavel::pt).map(n -> n.toLowerCase(java.util.Locale.ROOT)).toList();
+	}
+
+	static String simples(String s) {
+		return java.text.Normalizer.normalize(s, java.text.Normalizer.Form.NFD).replaceAll("\\p{M}", "")
+				.toLowerCase(java.util.Locale.ROOT).replace('_', ' ').trim().replaceAll("\\s+", " ");
 	}
 
 	@Override

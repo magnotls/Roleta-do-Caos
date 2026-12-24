@@ -21,7 +21,7 @@ import com.nasuke.roletadocaos.jogo.Sorteio;
  * @param culpado id do bloco proibido em que o jogador encostou, ou vazio
  */
 public record EstadoPayload(String modalidade, int rodada, Fase fase, Situacao situacao, int resultado, float graus,
-		List<Sorteio.Fatia> fatias, String culpado, int voltas, int restam, int total) implements CustomPacketPayload {
+		List<Sorteio.Fatia> fatias, String culpado, int voltas, int restam, int total, String palavra) implements CustomPacketPayload {
 	public static final CustomPacketPayload.Type<EstadoPayload> TYPE = new CustomPacketPayload.Type<>(RoletaDoCaos.id("estado"));
 
 	public static final StreamCodec<RegistryFriendlyByteBuf, EstadoPayload> CODEC = StreamCodec.of(
@@ -43,9 +43,10 @@ public record EstadoPayload(String modalidade, int rodada, Fase fase, Situacao s
 				buf.writeVarInt(p.voltas);
 				buf.writeVarInt(p.restam);
 				buf.writeVarInt(p.total);
+				buf.writeUtf(p.palavra);
 			},
 			buf -> new EstadoPayload(buf.readUtf(), buf.readVarInt(), buf.readEnum(Fase.class), buf.readEnum(Situacao.class),
-					buf.readVarInt(), buf.readFloat(), lerFatias(buf), buf.readUtf(), buf.readVarInt(), buf.readVarInt(), buf.readVarInt()));
+					buf.readVarInt(), buf.readFloat(), lerFatias(buf), buf.readUtf(), buf.readVarInt(), buf.readVarInt(), buf.readVarInt(), buf.readUtf()));
 
 	private static List<Sorteio.Fatia> lerFatias(RegistryFriendlyByteBuf buf) {
 		int quantas = Math.min(buf.readVarInt(), 12);

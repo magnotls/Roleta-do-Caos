@@ -21,6 +21,15 @@ public interface Modalidade {
 
 	int ticksDoDesafio(int resultado);
 
+	/**
+	 * Verdadeiro quando já dá para girar. A Roleta da Morte, no sorteio, espera ter cores suficientes por perto.
+	 *
+	 * @param forcado resultado escolhido por comando, ou -1
+	 */
+	default boolean podeGirar(List<ServerPlayer> jogadores, int forcado) {
+		return true;
+	}
+
 	int ticksDoIntervalo();
 
 	/** Verdadeiro nas roletas em que a cor sorteada é para evitar. */

@@ -70,6 +70,17 @@ public final class RoletaDaMorte implements Modalidade {
 		return Config.ticks(Config.get().morte_intervalo_segundos);
 	}
 
+	/** No sorteio, só gira com pelo menos 3 cores à vista; escolhida por comando, gira sempre. */
+	@Override
+	public boolean podeGirar(List<ServerPlayer> jogadores, int forcado) {
+		if (forcado >= 0) return true;
+		int[] contagem = new int[Cor.TODAS.length];
+		for (ServerPlayer jogador : jogadores) contarCores(jogador, contagem);
+		int cores = 0;
+		for (int n : contagem) if (n >= MINIMO_DE_BLOCOS) cores++;
+		return cores >= Config.get().morte_minimo_de_cores;
+	}
+
 	@Override
 	public Sorteio sortear(List<ServerPlayer> jogadores, RandomSource sorte, int forcado) {
 		int[] contagem = new int[Cor.TODAS.length];

@@ -20,6 +20,12 @@ public class Config {
 
 	/** Controle interno: permite atualizar valores padrão antigos sem mexer no que o jogador mudou. */
 	public int versao = 4;
+	/** Tempo para achar a cor na Troll Color. */
+	public double troll_desafio_segundos = 15;
+	/** Espera escondida (sem nada na tela nem som) entre o comando com escolha e o começo da roleta. */
+	public double espera_comando_segundos = 5;
+	/** A Roleta da Morte, no sorteio, só gira quando há pelo menos esta quantidade de cores por perto. */
+	public int morte_minimo_de_cores = 3;
 	public double giro_segundos = 6;
 	public double revelacao_segundos = 2;
 	public double cores_desafio_segundos = 15;

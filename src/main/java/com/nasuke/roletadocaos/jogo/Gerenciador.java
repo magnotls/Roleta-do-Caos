@@ -64,6 +64,12 @@ public final class Gerenciador {
 	private static int restam;
 	private static int total;
 	private static int forcado = -1;
+	/** Rodada pedida por comando com escolha: gira uma vez só e para. */
+	private static boolean umaVez;
+	private static boolean jaGirou;
+	/** Palavra que aparece no lugar do nome da cor (Troll Color), ou vazio. */
+	private static String palavra = "";
+	private static boolean fimSilencioso;
 
 	private Gerenciador() {
 	}
@@ -115,6 +121,27 @@ public final class Gerenciador {
 		mudarFase(servidor, Fase.INTERVALO, 1);
 	}
 
+	/**
+	 * Comando com escolha: espera alguns segundos escondida (nada na tela, nenhum som), gira uma vez,
+	 * cai no resultado escolhido e para.
+	 *
+	 * @param escolhido índice da cor ou do item
+	 * @param texto     palavra que aparece no lugar do nome da cor, ou vazio
+	 */
+	public static void iniciarUmaVez(MinecraftServer servidor, Modalidade nova, int escolhido, String texto) {
+		limpar();
+		modalidade = nova;
+		modalidade.comecar();
+		umaVez = true;
+		forcado = escolhido;
+		palavra = texto == null ? "" : texto;
+		mudarFase(servidor, Fase.INTERVALO, Config.ticks(Config.get().espera_comando_segundos));
+	}
+
+	public static String palavra() {
+		return palavra;
+	}
+
 	/** @return falso se não havia roleta ativa */
 	public static boolean parar(MinecraftServer servidor) {
 		boolean havia = modalidade != null;
@@ -135,6 +162,9 @@ public final class Gerenciador {
 		sorteio = Sorteio.NENHUM;
 		restam = total = 0;
 		forcado = -1;
+		umaVez = false;
+		jaGirou = false;
+		palavra = "";
 	}
 
 	public static Fase fase() {
@@ -227,8 +257,17 @@ public final class Gerenciador {
 
 		switch (fase) {
 			case INTERVALO -> {
+				List<ServerPlayer> prontos = servidor.getPlayerList().getPlayers().stream().filter(Gerenciador::podeJogar).toList();
+
+				if (!modalidade.podeGirar(prontos, forcado)) {
+					// Ainda não dá (poucas cores em volta na Roleta da Morte): olha de novo daqui a 1 segundo.
+					restam = total = 20;
+					return;
+				}
+
 				rodada++;
-				sorteio = modalidade.sortear(servidor.getPlayerList().getPlayers().stream().filter(Gerenciador::podeJogar).toList(), SORTE, forcado);
+				jaGirou = true;
+				sorteio = modalidade.sortear(prontos, SORTE, forcado);
 				resultado = sorteio.cor();
 				forcado = -1;
 				culpados.clear();
@@ -327,6 +366,15 @@ public final class Gerenciador {
 	}
 
 	private static void mudarFase(MinecraftServer servidor, Fase nova, int ticks) {
+		if (nova == Fase.INTERVALO && umaVez && jaGirou) {
+			// A rodada pedida por comando acabou: para em silêncio e espera o próximo comando.
+			limpar();
+			fimSilencioso = true;
+			servidor.getPlayerList().getPlayers().forEach(Gerenciador::enviar);
+			fimSilencioso = false;
+			return;
+		}
+
 		fase = nova;
 		restam = total = ticks;
 		servidor.getPlayerList().getPlayers().forEach(Gerenciador::enviar);
@@ -384,7 +432,8 @@ public final class Gerenciador {
 	private static void enviar(ServerPlayer jogador) {
 		if (!ServerPlayNetworking.canSend(jogador, EstadoPayload.TYPE)) return;
 
-		ServerPlayNetworking.send(jogador, new EstadoPayload(modalidade == null ? "" : modalidade.id(), rodada, fase,
-				situacao(jogador), resultado, sorteio.graus(), sorteio.fatias(), culpados.getOrDefault(jogador.getUUID(), ""), voltas, Math.max(0, restam), total));
+		ServerPlayNetworking.send(jogador, new EstadoPayload(modalidade == null ? (fimSilencioso ? "silencio" : "") : modalidade.id(), rodada, fase,
+				situacao(jogador), resultado, sorteio.graus(), sorteio.fatias(), culpados.getOrDefault(jogador.getUUID(), ""), voltas, Math.max(0, restam), total,
+				palavra));
 	}
 }
