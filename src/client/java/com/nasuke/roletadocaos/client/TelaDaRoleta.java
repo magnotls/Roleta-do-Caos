@@ -159,7 +159,8 @@ final class TelaDaRoleta {
 				float angulo = angulo(progresso);
 				tiques(angulo);
 				Cor agora = Cor.TODAS[Mth.clamp(fatiaNoTopo(angulo), 0, 11)];
-				String texto = progresso > 0.9f && agora == cor ? textoTroll(e, cor) : agora.pt;
+				// A palavra escolhida toma o lugar do nome da cor o giro inteiro: o marrom passa sempre como "COCÔ".
+				String texto = agora == cor ? textoTroll(e, cor) : agora.pt;
 				float pulo = 1 + 0.12f * Math.max(0, 1 - (Util.getMillis() - batida) / 120f);
 				palavra(g, texto, agora, meio, pulo);
 				legenda(g, "GIRANDO...", 0xFFFFFFFF, meio, 1);
@@ -169,14 +170,10 @@ final class TelaDaRoleta {
 				legenda(g, "SOME EM " + Mth.ceil(Config.get().troll_desafio_segundos) + "s", Desenho.OURO, meio, Math.min(1, t / 6f));
 			}
 			case DESAFIO -> {
-				if (e.situacao() != Situacao.JOGANDO) return;
-				float restam = Math.max(0, e.total() - t);
-				int segundos = Mth.ceil(restam / 20f);
-				boolean urgente = segundos <= 5;
-				float batidaSeg = 1 - (restam / 20f - (segundos - 1));
-				if (urgente) bordaVermelha(g, 0.15f + 0.35f * (1 - batidaSeg));
-				palavra(g, textoTroll(e, cor), cor, meio, urgente ? 1.08f - 0.08f * Desenho.suave(batidaSeg * 3) : 1);
-				legenda(g, "SOME EM " + segundos + "s", urgente ? 0xFFFF4A4A : Desenho.OURO, meio, 1);
+				// A palavra some logo: o tempo corre com a tela limpa, para não atrapalhar o vídeo.
+				if (e.situacao() != Situacao.JOGANDO || t >= 12) return;
+				float a = 1 - t / 12f;
+				palavra(g, textoTroll(e, cor), cor, meio, 1 - 0.3f * (1 - a), a);
 			}
 			default -> {
 			}
@@ -184,13 +181,17 @@ final class TelaDaRoleta {
 	}
 
 	private static void palavra(GuiGraphicsExtractor g, String texto, Cor cor, float y, float escala) {
+		palavra(g, texto, cor, y, escala, 1);
+	}
+
+	private static void palavra(GuiGraphicsExtractor g, String texto, Cor cor, float y, float escala, float a) {
 		float u = ui(g);
 		g.pose().pushMatrix();
 		g.pose().translate(g.guiWidth() / 2f, y);
 		g.pose().scale(u * escala);
 		// A cor da palavra é a cor escolhida, quase pura (só o preto clareia, senão some no contorno).
 		int rgb = cor == Cor.PRETO ? 0xFF4A4A55 : Desenho.misturar(cor.rgb, 0xFFFFFF, 0.08f);
-		Desenho.contornado(g, texto, 0, -14, 3.2f, rgb, faixa(g) / u * 0.94f);
+		Desenho.contornado(g, texto, 0, -14, 3.2f, Desenho.alfa(rgb, a), faixa(g) / u * 0.94f);
 		g.pose().popMatrix();
 	}
 
