@@ -188,7 +188,9 @@ final class TelaDaRoleta {
 		g.pose().pushMatrix();
 		g.pose().translate(g.guiWidth() / 2f, y);
 		g.pose().scale(u * escala);
-		Desenho.contornado(g, texto, 0, -14, 3.2f, claro(cor), faixa(g) / u * 0.94f);
+		// A cor da palavra é a cor escolhida, quase pura (só o preto clareia, senão some no contorno).
+		int rgb = cor == Cor.PRETO ? 0xFF4A4A55 : Desenho.misturar(cor.rgb, 0xFFFFFF, 0.08f);
+		Desenho.contornado(g, texto, 0, -14, 3.2f, rgb, faixa(g) / u * 0.94f);
 		g.pose().popMatrix();
 	}
 
